@@ -36,7 +36,7 @@
 
     <RootNamespace>OODD.Ui.Hosts.WinUi</RootNamespace>
     <AssemblyName>OODD.Ui.Hosts.WinUi</AssemblyName>
-    <IsPackable>false</IsPackable>
+    <IsPackable>true</IsPackable>
   </PropertyGroup>
 
   <ItemGroup>

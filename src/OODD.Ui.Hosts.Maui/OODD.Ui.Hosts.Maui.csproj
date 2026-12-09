@@ -42,7 +42,7 @@
     <SingleProject>true</SingleProject>
     <RootNamespace>OODD.Ui.Hosts.Maui</RootNamespace>
     <AssemblyName>OODD.Ui.Hosts.Maui</AssemblyName>
-    <IsPackable>false</IsPackable>
+    <IsPackable>true</IsPackable>
 
     <!--
       自足包要 WindowsAppRuntime 的原生 MSIX 铺进输出目录，需要具体位数：

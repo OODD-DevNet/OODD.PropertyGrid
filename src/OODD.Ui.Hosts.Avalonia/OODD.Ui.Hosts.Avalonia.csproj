@@ -17,7 +17,7 @@
     -->
     <TargetFrameworks>netstandard2.0</TargetFrameworks>
     <RootNamespace>OODD.Ui.Hosts.Avalonia</RootNamespace>
-    <IsPackable>false</IsPackable>
+    <IsPackable>true</IsPackable>
     <!--
       本工程不用 XAML：控件与窗口全部用代码构造，避开 XAML 编译器与 AvaloniaXamlLoader。
       与探针（tools/probes/OODD.Probe.Avalonia）同一条纪律。

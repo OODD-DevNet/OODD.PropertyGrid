@@ -36,6 +36,20 @@
 - 依赖：仅 SkiaSharp 及其同族官方包（MIT）；不引入 `System.Drawing.Common`、COM Interop 或任何 AGPL / 商业授权依赖。
 - 许可：Apache-2.0。
 
+## NuGet 包
+
+所有包都以同一版本号发布到 [nuget.org](https://www.nuget.org/profiles/OODD)，版本真源是仓库的 `v*` tag。
+
+| 包 | 用途 |
+|---|---|
+| `OODD.PropertyModel` | 纯托管属性模型（路径寻址 / 描述符 / 结构算子 / 撤销 / 验证），不依赖 Skia |
+| `OODD.Ui` | SkiaSharp 自绘内核（布局 / 输入 / 焦点 / IME / 弹层 / 主题），不依赖宿主框架 |
+| `OODD.PropertyGrid` | 网格本体 + 编辑器集（依赖上面两个） |
+| `OODD.Ui.Hosts.WinForms` / `.Wpf` / `.Avalonia` / `.Eto` / `.WinUi` / `.Uno` / `.Maui` | 七个宿主适配层；只需引用你用的那一个，核心库会作为依赖自动带入 |
+| `OODD.Ui.Hosts.{WinForms,Wpf,WinUi,Uno,Maui}.Core` | 对应宿主的可复用纯逻辑层（通常无需直接引用，宿主包已依赖） |
+
+每个包都带 `.snupkg` 符号包、Apache-2.0 许可、本 README 作包自述，以及指向本仓库提交的 SourceLink 元数据。
+
 ## 快速开始
 
 ### 1. 引用包
@@ -112,6 +126,21 @@ build/     MSBuild 原生资产补偿 targets（由 Directory.Build.props 导入
 7. 表格型编辑（`IList<T>` 展开成多列网格，v2）。
 8. WebAssembly 头不在 v1 承诺范围。
 9. **MAUI（Windows）仅保证编译通过，不保证可运行**：本机启动即崩的根因在 WinUI runtime 原生层（`XamlControlsResources` 的 WinRT 激活返回 `E_FAIL`），不在本仓库代码范围内。
+
+## 维护者发版
+
+发版只有一个动作——推 tag，其余全由 GitHub Actions 完成：
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+工作流 `.github/workflows/publish-nuget.yml` 会：从 tag 名推导版本（去掉 `v`）→ 逐个 `dotnet pack` 全部 15 个包 → 校验包数量与命名 → 上传到 Actions 工件 → 推送到 nuget.org。已发布的相同版本会被 `--skip-duplicate` 跳过，重跑安全。
+
+**一次性前置**：在仓库 Settings → Secrets and variables → Actions 新建 repository secret `NUGET_API_KEY`（nuget.org 的 API Key，建议只授予本包的 Push 权限）。不配置时工作流会在推送步骤明确报错，不会静默吞掉。
+
+也可以从 Actions 页手动触发（`workflow_dispatch`），在输入框里填版本号即可。
 
 ## 许可
 

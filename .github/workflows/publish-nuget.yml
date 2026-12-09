@@ -1,0 +1,119 @@
+name: Publish NuGet
+
+# 一劳永逸的发版方式：推一个 v* tag 就够了。
+#   git tag v0.1.0 && git push origin v0.1.0
+# tag 名即版本真源（v0.1.0 → 包版本 0.1.0），不需要改任何源文件；
+# 版本号从 tag 推导后作为 -p:Version 传给 dotnet pack，覆盖 props 里的本地基线版本。
+#
+# 前置条件（仓库 Settings → Secrets and variables → Actions → New repository secret）：
+#   NUGET_API_KEY = nuget.org 的 API Key（建议 scope 只给本仓库的 Package Push）
+# 没有这个 secret 时工作流会在 push 步骤明确失败，不会静默跳过。
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '手动发版版本号（如 0.1.1）；留空则用 tag/基线版本'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          # 核心库多目标 net461/462/netstandard2.0/net8.0；宿主腿含 net9.0-windows。
+          dotnet-version: |
+            8.0.x
+            9.0.x
+
+      - name: Derive version from tag
+        id: version
+        shell: pwsh
+        run: |
+          $raw = '${{ github.ref_name }}'
+          if ($raw -like 'v*') { $v = $raw.Substring(1) } else { $v = $raw }
+          $manual = '${{ inputs.version }}'
+          if ($manual) { $v = $manual }
+          if ($v -notmatch '^[0-9]+\.[0-9]+\.[0-9]+') {
+            throw "无法从 '$raw' 推导语义版本；tag 必须形如 v0.1.0"
+          }
+          "VERSION=$v" >> $env:GITHUB_OUTPUT
+          Write-Host "发布版本: $v"
+
+      - name: Pack all packable projects
+        shell: pwsh
+        run: |
+          $version = '${{ steps.version.outputs.VERSION }}'
+          $out = Join-Path $env:GITHUB_WORKSPACE 'artifacts/nupkgs'
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          $projects = @(
+            'src/OODD.PropertyModel/OODD.PropertyModel.csproj',
+            'src/OODD.Ui/OODD.Ui.csproj',
+            'src/OODD.PropertyGrid/OODD.PropertyGrid.csproj',
+            'src/OODD.Ui.Hosts.WinForms/Core/OODD.Ui.Hosts.WinForms.Core.csproj',
+            'src/OODD.Ui.Hosts.WinForms/OODD.Ui.Hosts.WinForms.csproj',
+            'src/OODD.Ui.Hosts.Wpf/Core/OODD.Ui.Hosts.Wpf.Core.csproj',
+            'src/OODD.Ui.Hosts.Wpf/OODD.Ui.Hosts.Wpf.csproj',
+            'src/OODD.Ui.Hosts.Avalonia/OODD.Ui.Hosts.Avalonia.csproj',
+            'src/OODD.Ui.Hosts.Eto/OODD.Ui.Hosts.Eto.csproj',
+            'src/OODD.Ui.Hosts.Uno/OODD.Ui.Hosts.Uno.Core/OODD.Ui.Hosts.Uno.Core.csproj',
+            'src/OODD.Ui.Hosts.Uno/OODD.Ui.Hosts.Uno.csproj',
+            'src/OODD.Ui.Hosts.WinUi/OODD.Ui.Hosts.WinUi.Core/OODD.Ui.Hosts.WinUi.Core.csproj',
+            'src/OODD.Ui.Hosts.WinUi/OODD.Ui.Hosts.WinUi.csproj',
+            'src/OODD.Ui.Hosts.Maui/OODD.Ui.Hosts.Maui.Core/OODD.Ui.Hosts.Maui.Core.csproj',
+            'src/OODD.Ui.Hosts.Maui/OODD.Ui.Hosts.Maui.csproj'
+          )
+          foreach ($p in $projects) {
+            Write-Host "== pack $p =="
+            dotnet pack $p -c Release -p:Version=$version -o $out --nologo
+            if ($LASTEXITCODE -ne 0) { throw "pack 失败: $p" }
+          }
+          $nupkgs = @(Get-ChildItem $out -Filter *.nupkg)
+          Write-Host "共 $($nupkgs.Count) 个 .nupkg"
+          if ($nupkgs.Count -lt 15) { throw "打包数量不足 15，中止发布" }
+          $expected = @('OODD.PropertyModel','OODD.Ui','OODD.PropertyGrid',
+            'OODD.Ui.Hosts.WinForms.Core','OODD.Ui.Hosts.WinForms',
+            'OODD.Ui.Hosts.Wpf.Core','OODD.Ui.Hosts.Wpf',
+            'OODD.Ui.Hosts.Avalonia','OODD.Ui.Hosts.Eto',
+            'OODD.Ui.Hosts.Uno.Core','OODD.Ui.Hosts.Uno',
+            'OODD.Ui.Hosts.WinUi.Core','OODD.Ui.Hosts.WinUi',
+            'OODD.Ui.Hosts.Maui.Core','OODD.Ui.Hosts.Maui')
+          foreach ($id in $expected) {
+            if (-not ($nupkgs.Name -contains "$id.$version.nupkg")) {
+              throw "缺少包 $id.$version.nupkg"
+            }
+          }
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: nupkgs-${{ steps.version.outputs.VERSION }}
+          path: artifacts/nupkgs/*.nupkg
+
+      - name: Push to NuGet.org
+        shell: pwsh
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          if (-not $env:NUGET_API_KEY) { throw '缺少仓库 Secret: NUGET_API_KEY' }
+          $out = Join-Path $env:GITHUB_WORKSPACE 'artifacts/nupkgs'
+          foreach ($pkg in Get-ChildItem $out -Filter *.nupkg) {
+            Write-Host "== push $($pkg.Name) =="
+            dotnet nuget push $pkg.FullName `
+              --api-key $env:NUGET_API_KEY `
+              --source https://api.nuget.org/v3/index.json `
+              --skip-duplicate
+            if ($LASTEXITCODE -ne 0) { throw "push 失败: $($pkg.Name)" }
+          }

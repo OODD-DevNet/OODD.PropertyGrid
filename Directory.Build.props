@@ -16,8 +16,14 @@
     -->
     <DefaultItemExcludes>$(DefaultItemExcludes);artifacts/**</DefaultItemExcludes>
 
-    <Version>0.1.0</Version>
+    <!--
+      版本号唯一真源＝发布 tag（v0.1.0 → Version 0.1.0）。CI 在 pack 时通过
+      -p:Version=$VERSION 覆盖；本地开发不传时沿用这里的基线版本，便于
+      dotnet pack 直出可安装的本地包。绝不在多个工程里各写一份版本。
+    -->
+    <Version Condition=" '$(Version)' == '' ">0.1.0</Version>
     <Authors>OODD</Authors>
+    <Company>OODD</Company>
     <Product>OODD.PropertyGrid</Product>
     <Copyright>Copyright (c) OODD</Copyright>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
@@ -27,6 +33,19 @@
     <PackageTags>propertygrid;skia;cross-platform;wpf;avalonia;maui;eto;uno;winforms;winui;ime</PackageTags>
     <!-- 显式登记仓库根 README.md 作包自述（见下方 None 项），消除 NU5123「缺少自述文件」 -->
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- 让 NuGet 页面把每个包链接回本仓库与提交；不需要额外包引用。 -->
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+
+    <!--
+      包身份与描述集中登记：PackageId 默认就是工程名（OODD.* 已全局唯一），
+      Description 按工程名给；工程里另写的 Description 优先（核心三库已经自带）。
+      新增可打包工程时不用再改 props，只需把它的 IsPackable 设 true。
+    -->
+    <PackageId Condition=" '$(PackageId)' == '' ">$(MSBuildProjectName)</PackageId>
+    <Description Condition=" '$(Description)' == '' ">OODD.PropertyGrid 的 $(MSBuildProjectName) 组件：SkiaSharp 全自绘属性网格的一部分。</Description>
 
     <!--
       版本锁的唯一出处见 Directory.Packages.props（中央包管理）。

@@ -4,7 +4,7 @@
     <TargetFramework>netstandard2.0</TargetFramework>
     <RootNamespace>OODD.Ui.Hosts.WinForms</RootNamespace>
     <AssemblyName>OODD.Ui.Hosts.WinForms.Core</AssemblyName>
-    <IsPackable>false</IsPackable>
+    <IsPackable>true</IsPackable>
     <!--
       纯逻辑层：内核与 WinForms 之间的接线。**这一层不许出现任何框架类型**
       （System.Windows.Forms / System.Drawing 一律不许出现），所以它能被无头测试直接调用：

@@ -16,7 +16,7 @@
     <TargetFramework>netstandard2.0</TargetFramework>
     <RootNamespace>OODD.Ui.Hosts.Maui</RootNamespace>
     <AssemblyName>OODD.Ui.Hosts.Maui.Core</AssemblyName>
-    <IsPackable>false</IsPackable>
+    <IsPackable>true</IsPackable>
   </PropertyGroup>
 
   <ItemGroup>

@@ -28,7 +28,7 @@
     <TargetFramework>netstandard2.0</TargetFramework>
     <RootNamespace>OODD.Ui.Hosts.WinUi</RootNamespace>
     <AssemblyName>OODD.Ui.Hosts.WinUi.Core</AssemblyName>
-    <IsPackable>false</IsPackable>
+    <IsPackable>true</IsPackable>
     <!--
       显式接管编译项：默认 glob 会把 obj/ 下生成的 AssemblyInfo.cs 捡进来
       （CS0579 特性重复），这里自己划范围。

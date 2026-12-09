@@ -22,7 +22,7 @@
     <TargetFramework>netstandard2.0</TargetFramework>
     <RootNamespace>OODD.Ui.Hosts.Wpf</RootNamespace>
     <AssemblyName>OODD.Ui.Hosts.Wpf.Core</AssemblyName>
-    <IsPackable>false</IsPackable>
+    <IsPackable>true</IsPackable>
   </PropertyGroup>
 
   <ItemGroup>

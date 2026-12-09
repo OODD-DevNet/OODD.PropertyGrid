@@ -20,7 +20,7 @@
     <TargetFramework>net8.0-windows</TargetFramework>
     <RootNamespace>OODD.Ui.Hosts.Wpf</RootNamespace>
     <AssemblyName>OODD.Ui.Hosts.Wpf</AssemblyName>
-    <IsPackable>false</IsPackable>
+    <IsPackable>true</IsPackable>
     <UseWPF>true</UseWPF>
   </PropertyGroup>
 

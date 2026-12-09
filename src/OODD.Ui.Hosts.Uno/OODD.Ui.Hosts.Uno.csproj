@@ -30,7 +30,7 @@
     <UseWPF>true</UseWPF>
     <RootNamespace>OODD.Ui.Hosts.Uno</RootNamespace>
     <AssemblyName>OODD.Ui.Hosts.Uno</AssemblyName>
-    <IsPackable>false</IsPackable>
+    <IsPackable>true</IsPackable>
     <!--
       本工程不写 XAML：控件、窗口与应用全部用代码构造，避开 XAML 编译器
       （与探针 tools/probes/OODD.Probe.Uno 同一条纪律）。

@@ -5,7 +5,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>OODD.Ui.Hosts.WinForms</RootNamespace>
     <AssemblyName>OODD.Ui.Hosts.WinForms</AssemblyName>
-    <IsPackable>false</IsPackable>
+    <IsPackable>true</IsPackable>
     <!-- Core 目录是另一个工程（netstandard2.0 纯逻辑层），不许被本工程的默认 glob 捡进来。 -->
     <DefaultItemExcludes>$(DefaultItemExcludes);Core\**</DefaultItemExcludes>
     <!--
