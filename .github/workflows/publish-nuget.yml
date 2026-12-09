@@ -38,16 +38,25 @@ jobs:
             8.0.x
             9.0.x
 
+      - name: Install MAUI workload
+        run: dotnet workload install maui-windows
+
       - name: Derive version from tag
         id: version
         shell: pwsh
         run: |
           $raw = '${{ github.ref_name }}'
-          if ($raw -like 'v*') { $v = $raw.Substring(1) } else { $v = $raw }
           $manual = '${{ inputs.version }}'
-          if ($manual) { $v = $manual }
+          if ($manual) {
+            # workflow_dispatch：版本只认输入框，ref_name 在手动触发时是分支名。
+            $v = $manual
+          } elseif ($raw -like 'v*') {
+            $v = $raw.Substring(1)
+          } else {
+            $v = ''
+          }
           if ($v -notmatch '^[0-9]+\.[0-9]+\.[0-9]+') {
-            throw "无法从 '$raw' 推导语义版本；tag 必须形如 v0.1.0"
+            throw "无法推导语义版本：手动触发请填 version（如 0.1.1），tag 触发请用 v0.1.0 形式；实际 ref='$raw'"
           }
           "VERSION=$v" >> $env:GITHUB_OUTPUT
           Write-Host "发布版本: $v"
