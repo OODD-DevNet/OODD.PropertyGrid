@@ -1,0 +1,90 @@
+<!--
+  WinUI 3 宿主适配库 —— 框架壳层（B 层）。
+
+  分层（这条腿的结构约束，与 Uno / MAUI 腿同一套做法）：
+    · A 层（纯逻辑）：./OODD.Ui.Hosts.WinUi.Core/OODD.Ui.Hosts.WinUi.Core.csproj，TFM netstandard2.0，
+      不引任何 WinUI 包，因此编译器会真的拦住"纯逻辑层里出现框架类型"这件事。
+    · B 层（本工程）：WinUI 控件 + 独立 Popup 层 + 输入法代理，把 A 层的东西翻译成
+      WinUI 的事件、Window 与系统剪贴板。本工程只做翻译，不写业务逻辑。
+
+  为什么 TFM 锁 net9.0-windows10.0.19041.0：
+    SkiaSharp.Views.WinUI 3.119.4 只提供 net9.0-windows10.0.19041 及以上的托管资产，
+    更早的 TFM 会 NU1202（实测，Phase-0 探针也是这个 TFM）。
+
+  为什么 Platform 锁 x64：
+    WindowsAppSDK 的自足包要把 WindowsAppRuntime 的原生 MSIX 铺进输出，需要具体位数；
+    SelfContained.targets 只认 Platform=x86/x64/arm64，AnyCPU 会报 MSB4018。
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0-windows10.0.19041.0</TargetFramework>
+    <Platforms>AnyCPU;x64</Platforms>
+    <Platform>x64</Platform>
+    <UseWinUI>true</UseWinUI>
+
+    <!-- 非打包、独立自足：不需要机器另装 Windows App Runtime -->
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+
+    <!--
+      本工程不写 XAML 标记：控件、弹层窗口全部用代码构造，避开 XAML 编译器
+      （与探针 tools/probes/OODD.Probe.WinUi 同一条纪律）。
+      入口（StartupObject）在样例工程 samples/OODD.Sample.WinUi 里，本工程是类库、没有入口。
+    -->
+    <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
+
+    <RootNamespace>OODD.Ui.Hosts.WinUi</RootNamespace>
+    <AssemblyName>OODD.Ui.Hosts.WinUi</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      A 层（纯逻辑层）在子目录里，它自己是一个独立工程。
+      本工程默认的 **/*.cs glob 会把它的源码也捡进来（同一个类型两份定义 → CS0101），
+      所以这里显式把那个子目录摘掉。
+    -->
+    <Compile Remove="OODD.Ui.Hosts.WinUi.Core/**/*.cs" />
+    <None Remove="OODD.Ui.Hosts.WinUi.Core/**" />
+    <EmbeddedResource Remove="OODD.Ui.Hosts.WinUi.Core/**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="OODD.Ui.Hosts.WinUi.Core/OODD.Ui.Hosts.WinUi.Core.csproj" />
+    <ProjectReference Include="..\OODD.Ui\OODD.Ui.csproj" />
+    <ProjectReference Include="..\OODD.PropertyGrid\OODD.PropertyGrid.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 版本一律走仓库根的 Directory.Packages.props 中央管理，这里不写 Version=。 -->
+    <PackageReference Include="Microsoft.WindowsAppSDK" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" />
+    <!-- 表面控件 SKXamlCanvas（SkiaSharp.Views.Windows 命名空间）。 -->
+    <PackageReference Include="SkiaSharp.Views.WinUI" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <!--
+      跳过 WindowsAppSDK 的 core MRT 工具链（MrtCore.PriGen.targets）。
+      那套工具链要调用 Visual Studio 的 MSIX/PRI 任务程序集
+      （$(MSBuildExtensionsPath)\Microsoft\VisualStudio\v18.0\AppxPackage\Microsoft.Build.Packaging.Pri.Tasks.dll
+        与 Microsoft.Build.AppxPackage.dll），
+      而本机 8.0.420/9.0.314/10.0.203/10.0.402 四个 SDK 里都没有这份程序集，全盘也搜不到，
+      于是 MSB4062 直接把构建打断（Phase-0 探针实测两个任务各报一次）。
+      EnableCoreMrtTooling=false 只关掉 PRI 展开与 payload 去重，
+      运行时载荷（Microsoft.WindowsAppRuntime.dll 等）照样铺进输出目录，自足运行不受影响。
+      若将来在装了 VS"MSIX 打包工具"的机器上要还原完整行为，删掉这一行即可。
+    -->
+    <EnableCoreMrtTooling>false</EnableCoreMrtTooling>
+
+    <!--
+      WindowsAppSDK / CsWinRT 投影在 net9 上会带出两条**框架自身不可控**的警告，来源逐条注明：
+        NU1903 已知漏洞公告来自传递的 Microsoft.Windows.SDK.NET.Ref 版本，非本工程可控；
+        CA1416 平台兼容性告警由 Windows 桌面 TFM 天然满足（调用的是 Windows 专有 API）。
+      本工程**不屏蔽任何自己能修掉的警告**：CS1591 之外的诊断一条都不进 NoWarn。
+    -->
+    <NoWarn>$(NoWarn);NU1903;CA1416</NoWarn>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,124 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    MAUI（Windows）宿主适配库 —— 框架壳层（B 层）。
+
+    分层（这条腿最重要的结构约束）：
+      · A 层（纯逻辑）：./OODD.Ui.Hosts.Maui.Core/OODD.Ui.Hosts.Maui.Core.csproj，TFM netstandard2.0，
+        不引任何 MAUI 包，因此编译器会真的拦住"纯逻辑层里出现框架类型"这件事。
+      · B 层（本工程）：MAUI 控件 + 二级弹层窗口 + 输入法代理，把 A 层的东西翻译成 MAUI 的事件与窗口。
+    本工程只做翻译，不写业务逻辑——与七宿主共用同一份内核与同一份属性网格。
+
+    为什么锁在 net8.0-windows10.0.19041.0：
+      SkiaSharp.Views.Maui.Controls 的可用版本只有 2.88.9 / 3.116.1 / 4.152.1（NuGet 缓存实测），
+      没有中央锁的 3.119.4；3.119.4 只有 net9.0/net10.0 资产 → net8.0 会 NU1202。
+      一个进程里不能同时加载两份 libSkiaSharp，所以"SkiaSharp.Views.* 那一族"与"SkiaSharp 本体"
+      必须按同一条线选版本：Views 族压到 3.116.1，本体仍走中央锁 3.119.4（3.116.1 的 net6.0 资产向前兼容）。
+
+    为什么三把版本锁必须**一起**压到 3.116.1：
+      SkiaSharp.Views.Maui.Controls → SkiaSharp.Views.Maui.Core →（Windows 资产）SkiaSharp.Views.WinUI
+      → SkiaSharp.Views。这四个包是同一条依赖链上的，版本必须同一条线，否则还原期就 NU1202/NU1102。
+      压版本只在本工程局部做（VersionOverride），不动中央 Directory.Packages.props（并行腿会撞车）。
+
+    为什么 Microsoft.WindowsAppSDK 压回 1.5.240627000：
+      MAUI 8.0.82 的 nuspec 写死 Microsoft.WindowsAppSDK >= 1.5.240627000、
+      Microsoft.Windows.SDK.BuildTools >= 10.0.22621.756；中央锁把它们抬到 1.7 / 10.0.26100.1，
+      那是 .NET 9/10 那一线 WinAppSDK 的版本，MAUI 8.x 的 Windows 平台视图没走过那条线。
+      不追新 WinAppSDK，要追就整体升到 MAUI 9/10。
+
+    为什么 UseRidGraph=true：
+      WinAppSDK 1.5 仍按 win10-x64 这种**带版本号**的 RID 摆运行时资产，
+      而 .NET 8 起的 SDK 默认只认可移植 RID（win-x64 那一族）→ 不开旧 graph 会 NETSDK1206。
+
+    为什么 EnableCoreMrtTooling=false：
+      本机四个 SDK 都没有 MSIX/PRI 任务程序集（Microsoft.Build.Packaging.Pri.Tasks.dll 等），
+      WinAppSDK 的 MrtCore.PriGen.targets 会以 MSB4062 打断构建。只关 PRI 展开与 payload 去重，
+      运行时载荷照铺，自足运行不受影响。
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+
+    <UseMaui>true</UseMaui>
+    <SingleProject>true</SingleProject>
+    <RootNamespace>OODD.Ui.Hosts.Maui</RootNamespace>
+    <AssemblyName>OODD.Ui.Hosts.Maui</AssemblyName>
+    <IsPackable>false</IsPackable>
+
+    <!--
+      自足包要 WindowsAppRuntime 的原生 MSIX 铺进输出目录，需要具体位数：
+      Microsoft.WindowsAppSDK.SelfContained.targets 从 $(Platform) 推 NativePlatform
+      （只把 Win32 特判成 x86），默认 AnyCPU 会让 glob 落空 → 解包任务被跳过
+      → AppxManifest.xml 永不生成 → GenerateAppManifestFromAppx 报 MSB4018。锁 x64。
+    -->
+    <Platforms>AnyCPU;x64</Platforms>
+    <Platform>x64</Platform>
+
+    <!--
+      本库不写 XAML：MAUI 侧没有 App.xaml，EnableDefaultApplicationDefinition 关掉默认应用定义，
+      免得 XAML 编译器掺进来（本腿整棵可视树都是 C# 画的）。
+    -->
+    <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
+
+    <!-- 本库是类库，不是应用：不打包、不进 MSIX、不生成应用清单。 -->
+    <WindowsPackageType>None</WindowsPackageType>
+    <AppxPackage>false</AppxPackage>
+    <!-- 类库不自足：自足是应用的事（样例应用里开）。 -->
+    <WindowsAppSDKSelfContained>false</WindowsAppSDKSelfContained>
+
+    <UseRidGraph>true</UseRidGraph>
+    <EnableCoreMrtTooling>false</EnableCoreMrtTooling>
+
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+
+    <!--
+      WindowsAppSDK / CsWinRT 投影会带出框架自身不可控的警告，来源逐条注明：
+        NU1903 已知漏洞公告来自传递的 Microsoft.Windows.SDK.NET.Ref 版本，非本库可控；
+        CA1416 平台兼容性由 Windows 桌面 TFM 天然满足。
+      不屏蔽任何本库代码能修掉的警告。
+    -->
+    <NoWarn>$(NoWarn);NU1903;CA1416</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      A 层（纯逻辑层）在子目录里，它自己是一个独立工程。
+      本工程默认的 **/*.cs glob 会把它的源码也捡进来（同一个类型两份定义 → CS0101），
+      所以这里显式把那个子目录摘掉。
+    -->
+    <Compile Remove="OODD.Ui.Hosts.Maui.Core\**\*.cs" />
+    <None Remove="OODD.Ui.Hosts.Maui.Core\**" />
+    <EmbeddedResource Remove="OODD.Ui.Hosts.Maui.Core\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="OODD.Ui.Hosts.Maui.Core\OODD.Ui.Hosts.Maui.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      Microsoft.Maui.Controls 走集中管理（当前锁 8.0.82，lib 里有 net8.0-windows10.0.19041 资产）。
+
+      SkiaSharp.Views.Maui.Controls 必须用 VersionOverride 降到 3.116.1：
+      集中管理给的 3.119.4 在这一族包上根本没有这个版本（NuGet 缓存里只有 2.88.9 / 3.116.1 / 4.152.1，实测），
+      按锁还原会 NU1102/NU1202。
+
+      为什么非要它：MAUI 在 Windows 上的 GraphicsView 后端是 Win2D（Direct2D），不是 Skia——
+      GraphicsView 给的 ICanvas 是 W2DCanvas，取不出 SKCanvas，所以表面只能走
+      SkiaSharp.Views.Maui.Controls 的 SKCanvasView（处理器 SKCanvasViewHandler : ViewHandler<ISKCanvasView, SKXamlCanvas>，
+      底下就是 SkiaSharp.Views.WinUI 的 SKXamlCanvas，与 WinUI 腿同一块表面）。
+
+      SkiaSharp.Views.WinUI 与 SkiaSharp.Views 同理：它们是 SkiaSharp.Views.Maui.Core 的 Windows 依赖，
+      3.119.4 只有 net9.0/net10.0 资产 → net8.0 会 NU1202。三把锁一起压到 3.116.1。
+
+      Microsoft.WindowsAppSDK / Microsoft.Windows.SDK.BuildTools 压回 MAUI 8.0.82 声明的版本（理由见文件头注释）。
+    -->
+    <PackageReference Include="Microsoft.Maui.Controls" />
+    <PackageReference Include="SkiaSharp.Views.Maui.Controls" VersionOverride="3.116.1" />
+    <PackageReference Include="SkiaSharp.Views.WinUI" VersionOverride="3.116.1" />
+    <PackageReference Include="SkiaSharp.Views" VersionOverride="3.116.1" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" VersionOverride="1.5.240627000" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" VersionOverride="10.0.22621.756" />
+  </ItemGroup>
+
+</Project>

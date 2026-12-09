@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      Avalonia 宿主腿的无头自检。
+
+      为什么跑在 net8.0 上：像素断言要真离屏渲染（SkiaSharp 的 SKSurface），
+      而 Avalonia.Headless 11.3.18 的测试宿主也是 net8.0 的资产。
+      无头不等于没窗口：Avalonia.Headless 会建一个**不可见**的窗口，
+      本工程只用它做框架侧的类型与事件形状验证，不做任何可见窗口的操作。
+
+      这套测试**不启动任何可见窗口**：SkiaSharp 的离屏 SKSurface 走的是
+      纯 CPU 光栅化，Avalonia 侧只构造类型（绘制操作、输入法客户端），
+      不接 TopLevel、不设 IsOpen。
+    -->
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>OODD.Ui.Hosts.Avalonia.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <BuildAvaloniaXaml>false</BuildAvaloniaXaml>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\OODD.Ui.Hosts.Avalonia\OODD.Ui.Hosts.Avalonia.csproj" />
+    <!-- 样例模型用仓库里那一份，不抄一份。 -->
+    <ProjectReference Include="..\..\src\OODD.PropertyGrid.Samples\OODD.PropertyGrid.Samples.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      A 层（纯逻辑层）的源码拷一份到输出目录：分层那条线要能被测试看见，
+      而"文件里有没有 Avalonia 框架类型"是**源码级**的事实，反射看不见。
+      拷的是源码本身（不是编译产物），所以断言针对的就是仓库里那一份文件。
+    -->
+    <None Include="..\..\src\OODD.Ui.Hosts.Avalonia\AvaloniaPropertyGridHost.cs"
+          Link="LayerA\AvaloniaPropertyGridHost.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\OODD.Ui.Hosts.Avalonia\AvaloniaHostGeometry.cs"
+          Link="LayerA\AvaloniaHostGeometry.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+    <!--
+      选择器那半份是**登记过的例外**：它是同一个类型的另一半、点名了 Avalonia.Platform.Storage。
+      拷进输出目录是为了让分层断言能正对照——同一套扫描器在这一份上必须扫得到框架类型，
+      否则"A 层两个文件扫不到"这个零结果断言毫无价值（扫描器坏了也全绿）。
+    -->
+    <None Include="..\..\src\OODD.Ui.Hosts.Avalonia\AvaloniaPropertyGridHost.PathPicker.cs"
+          Link="LayerB\AvaloniaPropertyGridHost.PathPicker.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

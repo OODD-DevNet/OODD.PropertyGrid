@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>OODD.Ui.Hosts.WinForms</RootNamespace>
+    <AssemblyName>OODD.Ui.Hosts.WinForms.Core</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <!--
+      纯逻辑层：内核与 WinForms 之间的接线。**这一层不许出现任何框架类型**
+      （System.Windows.Forms / System.Drawing 一律不许出现），所以它能被无头测试直接调用：
+      不需要窗口、不需要消息循环、不需要 STA 线程。
+
+      TFM 刻意取 netstandard2.0：规格里"跨平台通用的那部分只能用 netstandard2.0 可用的 API"
+      这条硬约束由**编译器**强制，而不是靠人自觉——
+        record / init（需要 IsExternalInit）/ Span / HashCode / Math.Clamp /
+        string.Contains(char) / Dictionary.TryAdd / Enumerable.ToHashSet /
+        StringBuilder.AppendJoin / System.Text.Json / IAsyncEnumerable
+      在 netstandard2.0 上全都编不过。哪天真写了，编译器会当场拦下。
+
+      框架壳层在 ../OODD.Ui.Hosts.WinForms.csproj（net8.0-windows + UseWindowsForms）。
+      两个程序集的分界线就是"能不能引用 System.Windows.Forms"这条编译期事实，
+      无头测试里还会再核一遍（见 tests/OODD.Ui.Hosts.WinForms.Tests/LayerBoundaryTests.cs）。
+    -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- SkiaSharp 在中央清单里（3.119.4 一线），这里显式引一份，不新增任何包。 -->
+    <PackageReference Include="SkiaSharp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\OODD.Ui\OODD.Ui.csproj" />
+    <ProjectReference Include="..\..\OODD.PropertyGrid\OODD.PropertyGrid.csproj" />
+  </ItemGroup>
+
+</Project>

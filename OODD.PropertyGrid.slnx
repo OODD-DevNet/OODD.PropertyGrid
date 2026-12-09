@@ -1,0 +1,15 @@
+<Solution>
+  <!--
+    产品工程。探针工程（tools/probes/*）**故意不在解决方案里**：
+    WinUI / MAUI 两条腿要求 Platform=x64，进了解决方案会被解决方案配置改回 AnyCPU 而构建失败。
+    它们由 build/verify.sh 逐条带正确的参数构建。
+  -->
+  <Folder Name="/src/">
+    <Project Path="src/OODD.Ui/OODD.Ui.csproj" />
+    <Project Path="src/OODD.PropertyModel/OODD.PropertyModel.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OODD.Ui.Tests/OODD.Ui.Tests.csproj" />
+    <Project Path="tests/OODD.PropertyModel.Tests/OODD.PropertyModel.Tests.csproj" />
+  </Folder>
+</Solution>

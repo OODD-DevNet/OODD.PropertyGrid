@@ -1,0 +1,79 @@
+<Project>
+
+  <PropertyGroup>
+    <LangVersion>10.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+
+    <!--
+      隔离构建目录（并发腿用）：每条腿把自己的 -p:ArtifactsPath 指到 artifacts/<腿名>/，
+      免得七条腿抢同一个 obj/。这个排除项是必需的——
+      隔离目录里生成的 *.AssemblyInfo.cs 会被下一次编译的默认 glob 捡进去，
+      于是报 CS0579「特性重复」，而报错位置指向的是上一次那条腿的产物，极难归因。
+    -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);artifacts/**</DefaultItemExcludes>
+
+    <Version>0.1.0</Version>
+    <Authors>OODD</Authors>
+    <Product>OODD.PropertyGrid</Product>
+    <Copyright>Copyright (c) OODD</Copyright>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/OODD-DevNet/OODD.PropertyGrid</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://github.com/OODD-DevNet/OODD.PropertyGrid</PackageProjectUrl>
+    <PackageTags>propertygrid;skia;cross-platform;wpf;avalonia;maui;eto;uno;winforms;winui;ime</PackageTags>
+    <!-- 显式登记仓库根 README.md 作包自述（见下方 None 项），消除 NU5123「缺少自述文件」 -->
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+
+    <!--
+      版本锁的唯一出处见 Directory.Packages.props（中央包管理）。
+      SkiaSharp 选 3.119.4 而非 4.x：兄弟仓库 OODD.Charts / CrossPrint 在 3.116.1 一线，
+      同一个应用里不能加载两份 libSkiaSharp，跨库共用时必须同版。
+    -->
+    <SkiaSharpVersion>3.119.4</SkiaSharpVersion>
+    <!--
+      HarfBuzzSharp 不是自由选版：SkiaSharp.HarfBuzz 3.119.4 的 nuspec 死锁 HarfBuzzSharp 8.3.1.5。
+      升 SkiaSharp 时必须一起改这里，并在 Directory.Packages.props 里开着的
+      CentralPackageTransitivePinningEnabled 下保持一致。
+    -->
+    <HarfBuzzSharpVersion>8.3.1.5</HarfBuzzSharpVersion>
+
+    <!--
+      实测下限：SkiaSharp 与 HarfBuzzSharp 的显式框架资产从 net462 起，
+      更老的 .NET Framework 只能借 netstandard2.0 资产，可行性由 tools/probes/OODD.Probe.Tfm 判定。
+      PortableTFMs 是否回落到 net461 取决于该探针结论，不要凭猜改。
+    -->
+    <PortableTFMs>net461;net462;netstandard2.0;net8.0</PortableTFMs>
+    <ModelTFMs>net461;net462;netstandard2.0;net8.0</ModelTFMs>
+
+    <!--
+      net461 的包支持提醒：System.Memory / System.Buffers / System.Numerics.Vectors /
+      System.Runtime.CompilerServices.Unsafe 都写着"未在 net461 上测试"。这是提醒，不是错误——
+      tools/probes/OODD.Probe.Tfm 实测过：net461 上跑 SkiaSharp+HarfBuzz 的墨像素与文本度量
+      与 net462/net8.0 逐字节一致（ink=1543、width=133.27）。
+      不静音的话这些提醒会混进"0 警告"的判据里，把真警告淹掉。
+    -->
+    <SuppressTfmSupportBuildWarnings Condition=" '$(TargetFramework)' == 'net461' ">true</SuppressTfmSupportBuildWarnings>
+  </PropertyGroup>
+
+  <!--
+    net461 开箱 FAIL 与补偿：见 build/OODD.NativeAssets.targets 内注释。
+    实测口径 tools/probes/OODD.Probe.Tfm —— net8.0 / net462 直接 PASS，
+    net461 需要该 targets 按位数覆盖 libSkiaSharp/libHarfBuzzSharp 才 PASS，
+    三者墨像素计数与文本度量逐字节一致（ink=1543、width=133.27），故可当 golden 基线。
+  -->
+  <Import Project="$(MSBuildThisFileDirectory)build/OODD.NativeAssets.targets" />
+
+  <!-- net4xx 在无 VS 的机器上需要引用程序集包；版本由 Directory.Packages.props 中央管理 -->
+  <ItemGroup Condition=" $(TargetFramework.StartsWith('net4')) ">
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup Condition=" '$(IsPackable)' != 'false' And Exists('$(MSBuildThisFileDirectory)README.md') ">
+    <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="README.md" Visible="false" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,82 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      Eto.Forms 宿主适配库。
+
+      TFM 矩阵：netstandard2.0 + net8.0-windows。**这两个目标不是重复，是两件事**：
+
+        * netstandard2.0 —— 只编译"纯逻辑层"（EtoHostGeometry.cs / EtoPropertyGridHost.cs）。
+          这一层没有 Eto 类型、没有 WinForms 类型，所以它能被**编译器**强制按 netstandard2.0 的 API 面写：
+          record / init / 范围运算符 / Span / HashCode / Math.Clamp / string.Contains(char) /
+          Dictionary.TryAdd / Enumerable.ToHashSet / StringBuilder.AppendJoin / System.Text.Json /
+          IAsyncEnumerable 这些在 netstandard2.0 上要么不存在、要么要额外垫一层，
+          在这个目标上写不出来——约束不是靠约定，是靠目标框架本身。
+
+        * net8.0-windows —— 编译"框架壳层"（Eto 控件、位图表面、弹层窗、按键表）。
+          Eto.Forms 2.10.0 的抽象层支持 netstandard2.0，但它只提供**抽象**；
+          真正能跑起来的后端（Eto.WinForms）是 net6.0-windows7.0 资产，
+          所以框架壳层只能是 Windows 目标。
+
+      分层（这条分界线对测试可见，见 tests/OODD.Ui.Hosts.Eto.Tests/HostLayeringTests.cs）：
+        A 层（跨平台通用）：EtoHostGeometry.cs、EtoPropertyGridHost.cs —— **没有框架类型**。
+        B 层（框架壳）      ：EtoKeyMap.cs、EtoHostDpi.cs、EtoBitmapSurface.cs、
+                             EtoSurfaceBlitter.cs、EtoPopupWindow.cs、EtoPropertyGridControl.cs。
+
+      坐标与 DPI 口径（写在 csproj 里是为了让"这个库到底换算几次"有个唯一出处）：
+        * 内核一律用逻辑单位（96dpi 基准）绘制；
+        * Eto 交给宿主的绘制上下文是 GDI+ 的 Graphics，不是 Skia 画布，
+          而且 Eto 的 WinForms 后端不做任何 DPI 处理（反编译实证），
+          所以本库自建一块设备像素的 SKSurface 再贴回去 —— 画布**没有**预乘缩放，
+          基座替我们乘一次（CanvasPreScaled => false）；
+        * 缩放源只有 **Screen.RealScale**（Screen.Scale 恒 4/3、Screen.DPI 由那个假 Scale 乘 72、
+          Window.LogicalPixelSize 恒 1，全都不是本机真值，见 FINDINGS 第 2 条）；
+        * 设备像素矩形（脏区、IME 候选窗、弹层位置）由内核产出，
+          宿主**只在摆放那一处**换算一次，绝不乘第二次。
+    -->
+    <TargetFrameworks>netstandard2.0;net8.0-windows</TargetFrameworks>
+    <RootNamespace>OODD.Ui.Hosts.Eto</RootNamespace>
+    <AssemblyName>OODD.Ui.Hosts.Eto</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!--
+    纯逻辑层在 netstandard2.0 上编译，框架壳层只在 net8.0-windows 上编译。
+    用 Compile Remove 而不是条件 Include，是为了让 netstandard2.0 那一版的
+    文件清单就是"这两个文件"——不多不少，编译期就能看出边界。
+  -->
+  <ItemGroup Condition=" '$(TargetFramework)' == 'netstandard2.0' ">
+    <Compile Remove="EtoKeyMap.cs" />
+    <Compile Remove="EtoHostDpi.cs" />
+    <Compile Remove="EtoBitmapSurface.cs" />
+    <Compile Remove="EtoSurfaceBlitter.cs" />
+    <Compile Remove="EtoPopupWindow.cs" />
+    <Compile Remove="EtoPropertyGridControl.cs" />
+    <Compile Remove="EtoSystemThemeBridge.cs" />
+  </ItemGroup>
+
+  <PropertyGroup Condition=" '$(TargetFramework)' == 'net8.0-windows' ">
+    <!--
+      UseWindowsForms 只为把 Microsoft.WindowsDesktop.App 引到运行时
+      （Eto.WinForms.dll 的托管资产依赖 System.Windows.Forms）。
+      本工程的代码里**不出现任何 WinForms 类型**——所有 API 都走 Eto 抽象层。
+    -->
+    <UseWindowsForms>true</UseWindowsForms>
+  </PropertyGroup>
+
+  <ItemGroup Condition=" '$(TargetFramework)' == 'net8.0-windows' ">
+    <!-- 版本一律走仓库根的 Directory.Packages.props 中央管理，这里不写 Version=。 -->
+    <PackageReference Include="Eto.Forms" />
+    <!--
+      Eto.Platform.Windows 只提供 Eto.WinForms.dll（平台类型 "Eto.WinForms.Platform, Eto.WinForms"）。
+      Eto.Forms 不会自动把它带进来，缺了它 Application(Platforms.WinForms) 会在启动时抛。
+    -->
+    <PackageReference Include="Eto.Platform.Windows" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OODD.Ui\OODD.Ui.csproj" />
+    <ProjectReference Include="..\OODD.PropertyGrid\OODD.PropertyGrid.csproj" />
+  </ItemGroup>
+
+</Project>

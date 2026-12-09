@@ -1,0 +1,66 @@
+<Project>
+
+  <!--
+    net461 原生资产落盘补偿。
+
+    为什么需要（tools/probes/OODD.Probe.Tfm 实测）：
+      SkiaSharp 与 HarfBuzzSharp 都没有 net461 托管资产，net461 退回 netstandard2.0 资产；
+      而原生资产在这条路径上只把 x86 的 libSkiaSharp.dll / libHarfBuzzSharp.dll 铺到输出根目录，
+      不像 net462 那样另铺 x64/x86/arm64 子目录。64 位进程加载 x86 原生库直接
+      BadImageFormatException (HRESULT 0x8007000B)，异常发生在 SKFontManager 静态构造里，
+      外面只看到 TypeInitializationException，很容易被误读成"SkiaSharp 不支持 net461"。
+
+    做什么：按进程位数把对应 RID 的原生库覆盖到输出目录。覆盖后探针全绿，
+    且墨像素与文本度量与 net462/net8.0 逐字节一致（ink=1543、width=133.27）。
+
+    纪律：
+      - 只在 net461 生效。net462 及以上由包自带的 x64/x86 子目录机制处理，重复干预反而引入不确定性。
+      - 源文件找不到就只告警、不删除。删了不补会让下一次构建彻底起不来（实测踩过）。
+      - 版本号来自 Directory.Build.props，且 Directory.Packages.props 开了传递锁定，
+        拼路径用的版本必须与实际解析版本一致，否则这里静默跳过。
+  -->
+
+  <Target Name="OoddFixNet461NativeAssets" AfterTargets="Build;Publish"
+          Condition=" '$(TargetFramework)' == 'net461' And '$(SkipOoddNativeAssetFix)' != 'true' ">
+
+    <PropertyGroup>
+      <!-- NuGetPackageRoot 不保证带尾分隔符，直接拼会把 "packages" 和 "skiasharp..." 粘在一起 -->
+      <_OoddPkgRoot>$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))</_OoddPkgRoot>
+
+      <!-- AnyCPU 的桌面/控制台进程默认按 64 位起，与探针实测一致 -->
+      <_OoddRid Condition=" '$(PlatformTarget)' == 'x86' ">win-x86</_OoddRid>
+      <_OoddRid Condition=" '$(PlatformTarget)' == 'ARM64' ">win-arm64</_OoddRid>
+      <_OoddRid Condition=" '$(_OoddRid)' == '' ">win-x64</_OoddRid>
+
+      <_OoddSkia>$(_OoddPkgRoot)skiasharp.nativeassets.win32\$(SkiaSharpVersion)\runtimes\$(_OoddRid)\native\libSkiaSharp.dll</_OoddSkia>
+      <_OoddHarf>$(_OoddPkgRoot)harfbuzzsharp.nativeassets.win32\$(HarfBuzzSharpVersion)\runtimes\$(_OoddRid)\native\libHarfBuzzSharp.dll</_OoddHarf>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <_OoddPair Include="$(_OoddSkia)">
+        <OutDirTarget>$(OutDir)libSkiaSharp.dll</OutDirTarget>
+        <PublishDirTarget>$(PublishDir)libSkiaSharp.dll</PublishDirTarget>
+      </_OoddPair>
+      <_OoddPair Include="$(_OoddHarf)">
+        <OutDirTarget>$(OutDir)libHarfBuzzSharp.dll</OutDirTarget>
+        <PublishDirTarget>$(PublishDir)libHarfBuzzSharp.dll</PublishDirTarget>
+      </_OoddPair>
+      <_OoddPair Remove="@(_OoddPair)" Condition=" !Exists('%(Identity)') " />
+    </ItemGroup>
+
+    <Copy SourceFiles="@(_OoddPair)" DestinationFiles="@(_OoddPair->'%(OutDirTarget)')"
+          SkipUnchangedFiles="false" Condition=" '@(_OoddPair)' != '' And '$(OutDir)' != '' " />
+
+    <Copy SourceFiles="@(_OoddPair)" DestinationFiles="@(_OoddPair->'%(PublishDirTarget)')"
+          SkipUnchangedFiles="false"
+          Condition=" '@(_OoddPair)' != '' And '$(PublishDir)' != '' And Exists('$(PublishDir)') " />
+
+    <Message Importance="high"
+             Text="OODD net461 原生资产已按 $(_OoddRid) 覆盖：@(_OoddPair->'%(Filename)%(Extension)', '、')"
+             Condition=" '@(_OoddPair->Count())' == '2' " />
+
+    <Warning Condition=" '@(_OoddPair->Count())' != '2' "
+             Text="net461 原生资产补偿未完成（只找到 @(_OoddPair->Count()) 个）。64 位进程会 BadImageFormatException。请核对 SkiaSharpVersion=$(SkiaSharpVersion) / HarfBuzzSharpVersion=$(HarfBuzzSharpVersion) 是否与 NuGet 实际解析版本一致，缓存在 $(NuGetPackageRoot)。" />
+  </Target>
+
+</Project>

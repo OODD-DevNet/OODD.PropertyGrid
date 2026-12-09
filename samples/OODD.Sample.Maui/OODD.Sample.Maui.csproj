@@ -1,0 +1,87 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    MAUI（Windows）宿主腿的样例。
+
+    **只编译，不运行**：仓库的规矩是"不许运行任何会弹窗的程序"，
+    这条腿的行为判据走无头路径（tests/OODD.Ui.Hosts.Maui.Tests 只读 A 层）。
+
+    整棵可视树用 C# 构造，一个 XAML 文件都没有：与探针
+    （tools/probes/OODD.Probe.Maui）同一条纪律，也免去 XAML 编译器在
+    打包 / 非打包之间行为不一这变量。
+
+    下面这一堆属性不是装饰，每一条都是探针实测踩出来的，改动前请先读
+    tools/probes/OODD.Probe.Maui/FINDINGS.md 与 src/OODD.Ui.Hosts.Maui 的同名注释：
+      · net8.0-windows10.0.19041.0 —— 这条腿只做 Windows；
+      · 三把 SkiaSharp.Views.* 压到 3.116.1 —— 中央锁的 3.119.4 在这一族包上没有 net8.0 资产；
+      · WinAppSDK / SDK.BuildTools 压回 MAUI 8.0.82 自己声明的那一版；
+      · UseRidGraph —— WinAppSDK 1.5 仍按带版本号的 RID 摆资产，不打开会 NETSDK1206；
+      · EnableCoreMrtTooling=false —— 本机没有 VS 的 MSIX/PRI 任务程序集，不关会 MSB4062；
+      · Platform=x64 —— 自足包要按位数 glob 原生 MSIX，AnyCPU 会让 glob 落空并 MSB4018。
+    样例应用比库多一项：WindowsAppSDKSelfContained=true，
+    它不要求目标机器另外装 Windows App Runtime（与探针同口径）。
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+
+    <OutputType>WinExe</OutputType>
+    <UseMaui>true</UseMaui>
+    <SingleProject>true</SingleProject>
+    <RootNamespace>OODD.Sample.Maui</RootNamespace>
+    <AssemblyName>OODD.Sample.Maui</AssemblyName>
+    <IsPackable>false</IsPackable>
+
+    <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
+    <StartupObject>OODD.Sample.Maui.Program</StartupObject>
+
+    <Platforms>AnyCPU;x64</Platforms>
+    <Platform>x64</Platform>
+
+    <WindowsPackageType>None</WindowsPackageType>
+    <AppxPackage>false</AppxPackage>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+
+    <UseRidGraph>true</UseRidGraph>
+    <EnableCoreMrtTooling>false</EnableCoreMrtTooling>
+
+    <ApplicationTitle>OODD PropertyGrid MAUI Sample</ApplicationTitle>
+    <ApplicationId>net.oodd.sample.maui</ApplicationId>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
+
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+
+    <!--
+      与库层同样只静音框架自身不可控的警告，来源逐条注明：
+        NU1903 —— 已知漏洞公告来自传递的 Microsoft.Windows.SDK.NET.Ref 版本，非本工程可控；
+        CA1416 —— 平台兼容性由 Windows 桌面 TFM 天然满足。
+      本工程的代码警告一条都不屏蔽。
+    -->
+    <NoWarn>$(NoWarn);NU1903;CA1416</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- MAUI 宿主腿：B 层（框架壳）连同它的 A 层一起进来。 -->
+    <ProjectReference Include="..\..\src\OODD.Ui.Hosts.Maui\OODD.Ui.Hosts.Maui.csproj" />
+    <!-- 样例模型用仓库里那一份，七个宿主样例同源，不在这里抄第二份。 -->
+    <ProjectReference Include="..\..\src\OODD.PropertyGrid.Samples\OODD.PropertyGrid.Samples.csproj" />
+  </ItemGroup>
+
+  <!--
+    与宿主库 OODD.Ui.Hosts.Maui.csproj 同口径的版本锁：
+    中央包管理（CentralPackageTransitivePinningEnabled=true）会把样例的传递依赖重新钉回中央版本，
+    而 SkiaSharp.Views.* 在中央锁的 3.119.4 上没有 net8.0 资产 → NU1202。
+    这里原样把那五条 VersionOverride 带上（三把 SkiaSharp.Views.* 压到 3.116.1，
+    WinAppSDK / SDK.BuildTools 压回 MAUI 8.0.82 自己声明的版本），否则还原即失败。
+  -->
+  <ItemGroup>
+    <PackageReference Include="SkiaSharp.Views.Maui.Controls" VersionOverride="3.116.1" />
+    <PackageReference Include="SkiaSharp.Views.WinUI" VersionOverride="3.116.1" />
+    <PackageReference Include="SkiaSharp.Views" VersionOverride="3.116.1" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" VersionOverride="1.5.240627000" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" VersionOverride="10.0.22621.756" />
+  </ItemGroup>
+
+
+</Project>

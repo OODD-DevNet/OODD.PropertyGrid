@@ -1,0 +1,53 @@
+<!--
+  WinUI 3 宿主适配 · **纯逻辑层**（A 层）。
+
+  这个工程是适配库里"跨平台通用的那部分"。它只允许出现三类东西：
+    · 自绘内核（OODD.Ui）、属性网格本体（OODD.PropertyGrid）、SkiaSharp；
+    · 本工程自己的代码；
+    · netstandard2.0 的 BCL。
+  **不得出现任何框架类型**：Microsoft.UI.Xaml（WinUI）、Windows.ApplicationModel.DataTransfer、
+  SkiaSharp.Views.Windows 一律不许引用。
+
+  为什么要单独立一个工程（而不是跟框架壳塞进同一个）：
+    1. TFM 定成 netstandard2.0，编译器就替我们把住"只能用 netstandard2.0 的 API 面"
+       这条纪律——record / init / 范围运算符 / Span / HashCode / Math.Clamp /
+       string.Contains(char) / Dictionary.TryAdd / Enumerable.ToHashSet /
+       StringBuilder.AppendJoin / System.Text.Json / IAsyncEnumerable 这些在
+       netstandard2.0 上不存在或语义不同的写法，在这里根本编译不过。
+    2. 程序集引用表可被无头测试直接检查："这个程序集没有引用任何 WinUI/WPF 程序集"
+       是一条**机器可判**的分界线断言，比"grep 源码里没有 Microsoft.UI." 硬得多
+       （见 tests/OODD.Ui.Hosts.WinUi.Tests/BoundaryTests.cs）。
+    3. 这一层的 100% 行为可以在"没有窗口、没有 WinUI 运行时"的进程里被测到
+       （见 tests/OODD.Ui.Hosts.WinUi.Tests）。
+
+  框架壳那一层在上一级目录：OODD.Ui.Hosts.WinUi.csproj（net9.0-windows10.0.19041.0）。
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>OODD.Ui.Hosts.WinUi</RootNamespace>
+    <AssemblyName>OODD.Ui.Hosts.WinUi.Core</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <!--
+      显式接管编译项：默认 glob 会把 obj/ 下生成的 AssemblyInfo.cs 捡进来
+      （CS0579 特性重复），这里自己划范围。
+    -->
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="**/*.cs" Exclude="bin/**;obj/**;artifacts/**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 版本一律走仓库根的 Directory.Packages.props 中央管理，这里不写 Version=。 -->
+    <PackageReference Include="SkiaSharp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\OODD.Ui\OODD.Ui.csproj" />
+    <ProjectReference Include="..\..\OODD.PropertyGrid\OODD.PropertyGrid.csproj" />
+  </ItemGroup>
+
+</Project>

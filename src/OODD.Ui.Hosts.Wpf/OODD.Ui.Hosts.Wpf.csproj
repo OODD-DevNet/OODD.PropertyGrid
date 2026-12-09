@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      WPF 宿主适配库的**框架壳层**（B 层）：一个 WPF 控件。
+
+      分层是这样落的：
+        Core/OODD.Ui.Hosts.Wpf.Core  —— A 层，纯逻辑，netstandard2.0，不认识 WPF；
+        本工程                        —— B 层，WPF 框架壳，net8.0-windows。
+
+      为什么分成两个程序集：分层这条线必须"对测试可见"。
+      同一程序集多目标框架也能分，但那两种 flavor 里同名类型会打架，
+      测试没法同时引用；拆成两个程序集之后，测试可以直接读
+      "A 层那个程序集的 AssemblyRef 里有没有 PresentationFramework"——
+      这是运行时可验的事实，而不是源码扫描里的猜测。
+
+      本工程不用 XAML：控件与窗口全部用代码构造，避开 XAML 编译器，
+      与探针（tools/probes/OODD.Probe.Wpf）同一条纪律。
+    -->
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <RootNamespace>OODD.Ui.Hosts.Wpf</RootNamespace>
+    <AssemblyName>OODD.Ui.Hosts.Wpf</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- A 层（纯逻辑）：本工程依赖它，它不依赖本工程。 -->
+    <ProjectReference Include="Core\OODD.Ui.Hosts.Wpf.Core.csproj" />
+    <!-- 内核与网格本体。 -->
+    <ProjectReference Include="..\OODD.Ui\OODD.Ui.csproj" />
+    <ProjectReference Include="..\OODD.PropertyGrid\OODD.PropertyGrid.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- SkiaSharp 由 OODD.Ui 传递过来；这里显式引一次，版本走中央管理。 -->
+    <PackageReference Include="SkiaSharp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- A 层的源码在 Core 子目录，本工程不重复编译它们（否则同一份类型出现两次）。 -->
+    <Compile Remove="Core\**" />
+  </ItemGroup>
+
+</Project>

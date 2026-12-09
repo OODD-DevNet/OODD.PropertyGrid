@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    WPF 宿主腿的样例。
+
+    **只编译，不运行**：本工程不参与任何自动化验证，也不会被验收脚本启动。
+    仓库的规矩是"不许运行任何会弹窗的程序"，所以这里只保证它能编译过；
+    行为判据一律走无头路径（tests/OODD.Ui.Hosts.Wpf.Tests）。
+
+    不用 XAML：应用、窗口、菜单、工具栏全部用代码构造，避开 XAML 编译器，
+    与探针（tools/probes/OODD.Probe.Wpf）同一条纪律。
+    样例模型用仓库里那一份（七个宿主样例同源同一份 DeviceModel），这里不抄第二份。
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>OODD.Sample.Wpf</AssemblyName>
+    <RootNamespace>OODD.Sample.Wpf</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <StartupObject>OODD.Sample.Wpf.Program</StartupObject>
+
+    <!--
+      DPI 感知声明不是可选装饰：这条腿的缩放是从 VisualTreeHelper.GetDpi 量的
+      （WpfPropertyGridControl.UpdateScale），进程不声明的话系统会把位图整体拉伸、
+      DpiScale 恒回 1.0，200% 屏上画面糊且点击命中偏移——样例就演示不出这条腿的正确形态。
+    -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- WPF 宿主腿：A 层（纯逻辑）+ B 层（框架壳）都由这一个引用带进来。 -->
+    <ProjectReference Include="..\..\src\OODD.Ui.Hosts.Wpf\OODD.Ui.Hosts.Wpf.csproj" />
+    <ProjectReference Include="..\..\src\OODD.PropertyGrid.Samples\OODD.PropertyGrid.Samples.csproj" />
+  </ItemGroup>
+
+</Project>

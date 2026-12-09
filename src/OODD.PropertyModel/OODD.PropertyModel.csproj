@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>$(ModelTFMs)</TargetFrameworks>
+    <RootNamespace>OODD.PropertyModel</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <Description>纯托管属性模型：路径寻址、描述符、身份图、结构算子、命令与撤销、验证。无 Skia 依赖，可被纯能力库反向复用。</Description>
+    <!--
+      属性模型层：纯托管，**不依赖 Skia**。
+      这是本仓库唯一"别人做不了"的部分，要能被 OODD.Commons 那类纯能力库反向复用，
+      所以这一层不许出现任何图形依赖，也不许引用 System.Drawing / System.Windows.Forms。
+      代码按 netstandard2.0 的 API 面编写，四个目标共用同一份源码。
+    -->
+  </PropertyGroup>
+
+  <!--
+    DataAnnotations 的可用性按目标框架分开处理（实测结论，不是推测）：
+      net8.0        共享框架自带，直接用。
+      net461/net462 引用框架自带的 System.ComponentModel.DataAnnotations 程序集——
+                    不用 NuGet 包，是为了不让 .NET Framework 消费方背上绑定重定向。
+      netstandard2.0 框架里没有，引 System.ComponentModel.Annotations（MIT）。
+  -->
+  <ItemGroup Condition=" '$(TargetFramework)' == 'netstandard2.0' ">
+    <PackageReference Include="System.ComponentModel.Annotations" />
+  </ItemGroup>
+
+  <ItemGroup Condition=" $(TargetFramework.StartsWith('net4')) ">
+    <Reference Include="System.ComponentModel.DataAnnotations" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      Avalonia 宿主腿的样例。
+
+      **只编译，不运行**：本工程不参与任何自动化验证，也不会被验收脚本启动。
+      仓库的规矩是"不许运行任何会弹窗的程序"，所以这里只保证它能编译过。
+
+      不用 XAML：控件与窗口全部用代码构造，避开 XAML 编译器与 AvaloniaXamlLoader，
+      与探针（tools/probes/OODD.Probe.Avalonia）同一条纪律。
+      也不装载任何主题——主题包不在仓库的集中管理清单里，而并行任务不允许改
+      Directory.Packages.props。本样例用的控件（Window / DockPanel）都不需要模板。
+    -->
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>OODD.Sample.Avalonia</AssemblyName>
+    <RootNamespace>OODD.Sample.Avalonia</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <BuildAvaloniaXaml>false</BuildAvaloniaXaml>
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 版本一律走仓库根的 Directory.Packages.props 集中管理，这里不写 Version=。 -->
+    <PackageReference Include="Avalonia" />
+    <!-- 桌面生命周期（窗口 + 输入 + 剪贴板）需要它。 -->
+    <PackageReference Include="Avalonia.Desktop" />
+    <!-- Skia 后端：自绘表面要把 Avalonia 的画布租成 SKCanvas。 -->
+    <PackageReference Include="Avalonia.Skia" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\OODD.Ui.Hosts.Avalonia\OODD.Ui.Hosts.Avalonia.csproj" />
+    <!--
+      样例模型用仓库里那一份（七个宿主样例同源同一份模型代码），
+      不在这里抄一份 DeviceModel。
+    -->
+    <ProjectReference Include="..\..\src\OODD.PropertyGrid.Samples\OODD.PropertyGrid.Samples.csproj" />
+  </ItemGroup>
+
+</Project>

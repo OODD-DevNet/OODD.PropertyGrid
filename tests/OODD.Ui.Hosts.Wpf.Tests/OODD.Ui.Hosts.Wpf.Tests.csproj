@@ -1,0 +1,67 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      WPF 宿主腿的无头自检。
+
+      跑在 net8.0-windows 上：像素断言要真离屏渲染（SkiaSharp 的离屏 SKSurface），
+      而 B 层（WpfPropertyGridControl）是 WPF 控件，类型层面的断言需要 WPF 程序集。
+
+      这套测试**不启动任何可见窗口**：绘制走 SkiaSharp 的离屏 SKSurface（纯 CPU 光栅化），
+      WPF 侧只做类型与程序集引用的静态断言，不实例化控件、不接消息循环。
+      输入法、弹层、剪贴板全部走 A 层的纯逻辑接口。
+
+      UseWPF 只是为了拿到 PresentationFramework/WindowsBase 的引用，
+      没有任何一条断言需要"真的开一个窗口"。
+    -->
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <RootNamespace>OODD.Ui.Hosts.Wpf.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- B 层：WPF 框架壳（类型层面断言用，不实例化）。 -->
+    <ProjectReference Include="..\..\src\OODD.Ui.Hosts.Wpf\OODD.Ui.Hosts.Wpf.csproj" />
+    <!-- A 层：纯逻辑层（全部行为断言都在这一层上做）。 -->
+    <ProjectReference Include="..\..\src\OODD.Ui.Hosts.Wpf\Core\OODD.Ui.Hosts.Wpf.Core.csproj" />
+    <!-- 样例模型用仓库里那一份，不抄一份。 -->
+    <ProjectReference Include="..\..\src\OODD.PropertyGrid.Samples\OODD.PropertyGrid.Samples.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      A 层的源码拷一份到输出目录：分层那条线要能被测试看见，
+      而"文件里有没有 WPF 框架类型"是**源码级**的事实，反射看不见。
+      拷的是源码本身（不是编译产物），所以断言针对的就是仓库里那一份文件。
+    -->
+    <None Include="..\..\src\OODD.Ui.Hosts.Wpf\Core\WpfPropertyGridHost.cs"
+          Link="LayerA\WpfPropertyGridHost.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\OODD.Ui.Hosts.Wpf\Core\WpfHostGeometry.cs"
+          Link="LayerA\WpfHostGeometry.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\OODD.Ui.Hosts.Wpf\Core\WpfImePlacement.cs"
+          Link="LayerA\WpfImePlacement.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+    <!-- B 层框架壳源码：表面尺寸回落的源码级判据要读它（无头 harness 绕过视觉树，测不到真实布局）。 -->
+    <None Include="..\..\src\OODD.Ui.Hosts.Wpf\WpfPropertyGridControl.cs"
+          Link="LayerB\WpfPropertyGridControl.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+    <!-- 两个工程文件也拷一份：分层断言要读"哪一层编在哪个目标框架上"这条事实。 -->
+    <None Include="..\..\src\OODD.Ui.Hosts.Wpf\Core\OODD.Ui.Hosts.Wpf.Core.csproj"
+          Link="LayerA\OODD.Ui.Hosts.Wpf.Core.csproj"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\OODD.Ui.Hosts.Wpf\OODD.Ui.Hosts.Wpf.csproj"
+          Link="LayerB\OODD.Ui.Hosts.Wpf.csproj"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

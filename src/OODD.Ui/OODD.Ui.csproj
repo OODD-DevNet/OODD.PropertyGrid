@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>$(PortableTFMs)</TargetFrameworks>
+    <RootNamespace>OODD.Ui</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <Description>属性编辑器的自绘内核（布局 / 输入路由 / 焦点 / 文本与输入法 / 弹层 / 主题 / 重绘调度）。只依赖 SkiaSharp，不依赖任何 UI 框架。</Description>
+    <!--
+      L1–L7 内核：界面全部自绘，只依赖 SkiaSharp 与 HarfBuzzSharp，不依赖任何 UI 框架类型。
+      宿主适配层只负责"把表面、输入、弹层接进来"，内核不认识 WPF/Avalonia/MAUI 等任何框架。
+      TFM 矩阵取 $(PortableTFMs)（见 Directory.Build.props），代码按 netstandard2.0 的 API 面编写，
+      这样四个目标共用同一份源码，不需要条件编译。
+    -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="SkiaSharp.HarfBuzz" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Uno 宿主样例。
+    形态与 tools/probes/OODD.Probe.Uno 一致（Uno.WinUI 5.6 + Skia.Wpf 桌面头，
+    无 XAML 模板，入口为手写 Main），只是把探针里手搓的 ProbeHost 换成真正的宿主控件
+    OODD.Ui.Hosts.Uno.UnoPropertyGridControl。
+
+    运行时：Uno.WinUI.Runtime.Skia.Wpf —— Uno 在 Windows 上的 Skia 自绘桌面头
+    （win32 桌面自绘那条路，宿主层是 WPF 的 HWND）。
+    TFM 锁 net9.0-windows：SkiaSharp.Views.Uno.WinUI 3.119.4 资产下限是 net9.0，
+    且 Skia.Wpf 头用 WPF 的同步剪贴板，所以带 -windows + UseWPF。
+
+    verify.sh 按目录发现本工程（samples/OODD.Sample.*）并以默认位宽构建；
+    本工程**只编译不运行**（仓库规矩：不许运行会弹窗的程序），真机验证由维护者完成。
+
+    包版本一律走仓库根的 Directory.Packages.props 集中管理，这里不写 Version=。
+  -->
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>OODD.Sample.Uno</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <StartupObject>OODD.Sample.Uno.Program</StartupObject>
+    <!-- Uno 的 Skia 头要求进程以 STA 起 UI 线程；.NET 的 WinExe 默认就是 STA，显式写出来更稳。 -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 唯一的包：Uno 框架 + Skia 桌面头 + SkiaSharp 的 Uno 表面控件。版本走集中管理。 -->
+    <PackageReference Include="Uno.WinUI" />
+    <PackageReference Include="Uno.WinUI.Runtime.Skia" />
+    <PackageReference Include="Uno.WinUI.Runtime.Skia.Wpf" />
+    <PackageReference Include="SkiaSharp.Views.Uno.WinUI" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 真正的 Uno 宿主库（B 层）。A 层（.Core）由它传递引用。 -->
+    <ProjectReference Include="..\..\src\OODD.Ui.Hosts.Uno\OODD.Ui.Hosts.Uno.csproj" />
+    <!-- 七个宿主样例共用的模型（DeviceModel / ComplexLabyrinth）。 -->
+    <ProjectReference Include="..\..\src\OODD.PropertyGrid.Samples\OODD.PropertyGrid.Samples.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      WinForms 宿主腿的样例。
+
+      **只编译，不运行**：本工程不参与任何自动化验证，也不会被验收脚本启动。
+      仓库的规矩是"不许运行任何会弹窗的程序"，验证一律走无头路径
+      （tests/OODD.Ui.Hosts.WinForms.Tests）。
+
+      TFM 只能是 net8.0-windows：这条腿的框架壳引用 System.Windows.Forms。
+
+      DPI 感受性**不在这里声明**，交给 Program.cs 里的 Application.SetHighDpiMode：
+      清单里的 dpiAwareness 与那个调用互斥，清单先设过时 SetHighDpiMode 直接返回 false
+      （探针实测，见 tools/probes/OODD.Probe.WinForms/FINDINGS.md 第 1 条）。
+      所以这里刻意不放 app.manifest。
+    -->
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>OODD.Sample.WinForms</AssemblyName>
+    <RootNamespace>OODD.Sample.WinForms</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\OODD.Ui.Hosts.WinForms\OODD.Ui.Hosts.WinForms.csproj" />
+    <!--
+      样例模型用仓库里那一份（七个宿主样例同源同一份模型代码），
+      不在这里抄一份 DeviceModel。
+    -->
+    <ProjectReference Include="..\..\src\OODD.PropertyGrid.Samples\OODD.PropertyGrid.Samples.csproj" />
+  </ItemGroup>
+
+</Project>

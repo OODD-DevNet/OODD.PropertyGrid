@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      MAUI 宿主适配库的**纯逻辑层**（A 层）。
+
+      为什么单独一个程序集：这一层不许出现任何框架类型（Microsoft.Maui / SkiaSharp.Views.Maui / WinUI），
+      而"不许出现"这件事光靠约定不算数——只有把 TFM 钉在 netstandard2.0、把 MAUI 包整个排除在引用之外，
+      编译器才会真的拦住越界的写法（record / init / 范围运算符 / Span / Math.Clamp /
+      string.Contains(char) / Dictionary.TryAdd / Enumerable.ToHashSet / StringBuilder.AppendJoin /
+      System.Text.Json / IAsyncEnumerable 在 netstandard2.0 上全都编译不过）。
+
+      框架壳层（B 层）在 ../OODD.Ui.Hosts.Maui.csproj（TFM net8.0-windows10.0.19041.0），
+      它引用本工程，并把本工程的东西翻译成 MAUI 的事件与窗口。
+    -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>OODD.Ui.Hosts.Maui</RootNamespace>
+    <AssemblyName>OODD.Ui.Hosts.Maui.Core</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 只引内核与属性模型：SkiaSharp 由 OODD.Ui 传递过来。MAUI / WinUI 一个都不引。 -->
+    <ProjectReference Include="..\..\OODD.PropertyGrid\OODD.PropertyGrid.csproj" />
+  </ItemGroup>
+
+</Project>

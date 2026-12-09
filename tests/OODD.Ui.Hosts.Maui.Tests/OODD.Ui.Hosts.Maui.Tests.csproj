@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    MAUI 宿主腿的无头自检。
+
+    这条腿的验收口径是"**不启动 GUI**"：不建窗口、不进消息循环、不碰 MAUI 运行时。
+    所以本工程**只引用 A 层（纯逻辑层，netstandard2.0）**，不引用 B 层（MAUI 壳层）：
+      · 引用 B 层会把 Microsoft.WindowsAppSDK 的 buildTransitive 目标带进来，
+        无头测试就会被 WinAppSDK 的打包任务缠上；
+      · A 层是 netstandard2.0，编译器会真的拦住"纯逻辑层里出现框架类型"这件事。
+
+    B 层的两条纪律（只挂平台层、点击穿透走平台层）里，有两条是运行期行为——
+    放在 A 层里，用假实现驱动；另有一条是"MAUI 层一个订阅都没有"，
+    那是源码级事实，用源码扫描核对（壳层源码拷进输出目录）。
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>OODD.Ui.Hosts.Maui.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <!-- 测试跑在 net8.0 上：像素断言需要真离屏渲染。 -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+    <!-- 离屏表面用得到 SkiaSharp（显式声明，不靠传递）。 -->
+    <PackageReference Include="SkiaSharp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- A 层：纯逻辑层，无框架依赖。 -->
+    <ProjectReference Include="..\..\src\OODD.Ui.Hosts.Maui\OODD.Ui.Hosts.Maui.Core\OODD.Ui.Hosts.Maui.Core.csproj" />
+    <!-- 样例模型：与七个宿主样例共用同一份 DeviceModel，不抄第二份。 -->
+    <ProjectReference Include="..\..\src\OODD.PropertyGrid.Samples\OODD.PropertyGrid.Samples.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      壳层源码拷进输出目录，供"MAUI 层一个订阅都没有"这条纪律做源码级核对。
+      只拷 B 层（框架壳层）的源码，不拷 A 层——A 层已经被引用成程序集了。
+    -->
+    <None Include="..\..\src\OODD.Ui.Hosts.Maui\*.cs" Link="shell\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\OODD.Ui.Hosts.Maui\Platforms\Windows\*.cs" Link="shell\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

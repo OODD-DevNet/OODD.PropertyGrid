@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      Avalonia 宿主适配库。
+
+      TFM：netstandard2.0。这条腿的"跨平台通用部分"（纯逻辑层 + 几何换算）必须按
+      netstandard2.0 的 API 面编写——不用 record / init / 范围运算符 / Span / HashCode /
+      Math.Clamp / string.Contains(char) / Dictionary.TryAdd / Enumerable.ToHashSet /
+      StringBuilder.AppendJoin / System.Text.Json / IAsyncEnumerable。
+
+      为什么不跟内核一样铺四个 TFM：Avalonia 11.3.18 自己就支持 netstandard2.0，
+      宿主适配库只需要能被 net461/net462/netstandard2.0/net8.0 的消费方引用；
+      铺四个 TFM 会让"框架 API 面"在四个目标上各编译一遍，而 Avalonia 的
+      net461 资产并不完整（它没有 net461 目标，只到 netstandard2.0），
+      铺开只会得到一串绑定重定向的麻烦。这里只出 netstandard2.0 一个。
+    -->
+    <TargetFrameworks>netstandard2.0</TargetFrameworks>
+    <RootNamespace>OODD.Ui.Hosts.Avalonia</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <!--
+      本工程不用 XAML：控件与窗口全部用代码构造，避开 XAML 编译器与 AvaloniaXamlLoader。
+      与探针（tools/probes/OODD.Probe.Avalonia）同一条纪律。
+    -->
+    <BuildAvaloniaXaml>false</BuildAvaloniaXaml>
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 版本一律走仓库根的 Directory.Packages.props 中央管理，这里不写 Version=。 -->
+    <PackageReference Include="Avalonia" />
+    <!--
+      Avalonia.Skia 提供 ISkiaSharpApiLeaseFeature：渲染线程上把 Avalonia 的画布租成 SKCanvas。
+      不引它就拿不到 SKCanvas，绘制路径走不通。
+    -->
+    <PackageReference Include="Avalonia.Skia" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OODD.Ui\OODD.Ui.csproj" />
+    <ProjectReference Include="..\OODD.PropertyGrid\OODD.PropertyGrid.csproj" />
+  </ItemGroup>
+
+</Project>

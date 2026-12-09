@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      WinForms 宿主腿的无头自检。
+
+      跑在 net8.0-windows 上，因为只有这一档能引用 System.Windows.Forms：
+      本层的贴图与按键翻译用的是框架类型（Keys、MouseButtons），
+      而分层那条线要读的也正是"哪一层能引用它"这条编译期事实。
+
+      "无头"在这里是字面意思：**不开窗口、不起消息循环、不抢前台**。
+      像素断言走 gdi32 的内存 DC + CreateDIBSection——目标是一块离屏位图，
+      SetDIBitsToDevice 往里贴，贴完直接读那块位图的字节。
+      这条路与真窗口上跑的是同一个 GDI 例程，所以它测的是真产物，不是替身。
+    -->
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <RootNamespace>OODD.Ui.Hosts.WinForms.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <UseWindowsForms>true</UseWindowsForms>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- B 层：WinForms 框架壳（贴图、按键表用它的真实现）。 -->
+    <ProjectReference Include="..\..\src\OODD.Ui.Hosts.WinForms\OODD.Ui.Hosts.WinForms.csproj" />
+    <!-- A 层：纯逻辑层（全部行为断言都在这一层上做）。 -->
+    <ProjectReference Include="..\..\src\OODD.Ui.Hosts.WinForms\Core\OODD.Ui.Hosts.WinForms.Core.csproj" />
+    <!-- 样例模型用仓库里那一份，不抄一份。 -->
+    <ProjectReference Include="..\..\src\OODD.PropertyGrid.Samples\OODD.PropertyGrid.Samples.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      两层的源码各拷一份到输出目录：分层那条线要能被测试看见，
+      而"A 层文件里有没有框架类型"、"B 层有没有用 System.Drawing 绘图"
+      都是**源码级**的事实，反射看不见。
+      拷的是源码本身（不是编译产物），所以断言针对的就是仓库里那一份文件。
+    -->
+    <None Include="..\..\src\OODD.Ui.Hosts.WinForms\Core\*.cs"
+          Link="LayerA\%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\OODD.Ui.Hosts.WinForms\*.cs"
+          Link="LayerB\%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\OODD.Ui.Hosts.WinForms\Core\OODD.Ui.Hosts.WinForms.Core.csproj"
+          Link="LayerA\OODD.Ui.Hosts.WinForms.Core.csproj"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\OODD.Ui.Hosts.WinForms\OODD.Ui.Hosts.WinForms.csproj"
+          Link="LayerB\OODD.Ui.Hosts.WinForms.csproj"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

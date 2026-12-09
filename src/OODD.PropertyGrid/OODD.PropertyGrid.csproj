@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>$(PortableTFMs)</TargetFrameworks>
+    <RootNamespace>OODD.PropertyGrid</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <Description>与宿主无关的属性网格控件 + 编辑器集，把属性模型与自绘内核装配成覆盖 7 个宿主的属性编辑器。</Description>
+    <!--
+      属性网格本体：把属性模型（路径、描述符、行投影、撤销）与自绘内核（控件树、视口、
+      三个编辑器、输入路由）接起来，产出**与宿主无关**的属性网格控件。
+      七个宿主（WPF/Avalonia/MAUI/Eto/Uno/WinForms/WinUI）都只认这一个控件。
+
+      TFM 矩阵取 $(PortableTFMs)，代码按 netstandard2.0 的 API 面编写：
+      不用 record / init / 范围运算符 / Span / HashCode / Math.Clamp /
+      string.Contains(char) / Dictionary.TryAdd / Enumerable.ToHashSet /
+      StringBuilder.AppendJoin / System.Text.Json / IAsyncEnumerable。
+
+      本工程**不引入任何新包**：SkiaSharp 由 OODD.Ui 传递过来，属性模型是纯托管。
+    -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OODD.Ui\OODD.Ui.csproj" />
+    <ProjectReference Include="..\OODD.PropertyModel\OODD.PropertyModel.csproj" />
+  </ItemGroup>
+
+</Project>

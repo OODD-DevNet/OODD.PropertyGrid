@@ -1,0 +1,73 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      Eto 宿主腿的无头自检。
+
+      跑在 net8.0-windows 上：B 层（框架壳）只在这个目标上编译，
+      而分层那条线、贴图那条线要读的正是"哪一层能引用 Eto/WinForms 类型"这条编译期事实。
+
+      "无头"在这里是字面意思：**不开窗口、不起消息循环、不抢前台**。
+      像素断言走 Eto 的 WinForms 后端里那两块**离屏位图**（源位图 + 目标位图），
+      贴图走产品里那一条 EtoSurfaceBlitter.Blit。位图不需要窗口句柄，也不需要 UI 线程，
+      所以这里只把 Eto 的 Platform 装进当前线程，从不 new Application、从不 Run。
+
+      A 层（纯逻辑层）的全部行为断言连平台都不需要：
+      EtoPropertyGridHost 没有框架类型，SkiaSharp 的离屏 SKSurface 走纯 CPU 光栅化。
+    -->
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <RootNamespace>OODD.Ui.Hosts.Eto.Tests</RootNamespace>
+    <AssemblyName>OODD.Ui.Hosts.Eto.Tests</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <!-- 只为把 Microsoft.WindowsDesktop.App 引到运行时（Eto.WinForms.dll 依赖它）。 -->
+    <UseWindowsForms>true</UseWindowsForms>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+    <!-- 离屏表面与像素取证用得到 SkiaSharp（显式声明，不靠传递）。 -->
+    <PackageReference Include="SkiaSharp" />
+    <!-- 贴图取证要走 Eto 的真后端，平台包在运行期必须在场。 -->
+    <PackageReference Include="Eto.Forms" />
+    <PackageReference Include="Eto.Platform.Windows" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 被测的宿主腿（A 层 + B 层，net8.0-windows 这一份两个目标都编）。 -->
+    <ProjectReference Include="..\..\src\OODD.Ui.Hosts.Eto\OODD.Ui.Hosts.Eto.csproj" />
+    <!-- 样例模型用仓库里那一份，不抄一份。 -->
+    <ProjectReference Include="..\..\src\OODD.PropertyGrid.Samples\OODD.PropertyGrid.Samples.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      两层的源码各拷一份到输出目录：分层那条线要能被测试看见，
+      而"A 层文件里有没有框架类型"、"B 层有没有用 System.Drawing 绘图 API"
+      都是**源码级**的事实，反射看不见。
+      拷的是源码本身（不是编译产物），所以断言针对的就是仓库里那一份文件。
+    -->
+    <None Include="..\..\src\OODD.Ui.Hosts.Eto\EtoHostGeometry.cs"
+          Link="LayerA\EtoHostGeometry.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\OODD.Ui.Hosts.Eto\EtoPropertyGridHost.cs"
+          Link="LayerA\EtoPropertyGridHost.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\OODD.Ui.Hosts.Eto\EtoKeyMap.cs"
+          Link="LayerB\EtoKeyMap.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\OODD.Ui.Hosts.Eto\EtoHostDpi.cs"
+          Link="LayerB\EtoHostDpi.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\OODD.Ui.Hosts.Eto\EtoBitmapSurface.cs"
+          Link="LayerB\EtoBitmapSurface.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\OODD.Ui.Hosts.Eto\EtoSurfaceBlitter.cs"
+          Link="LayerB\EtoSurfaceBlitter.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\OODD.Ui.Hosts.Eto\EtoPopupWindow.cs"
+          Link="LayerB\EtoPopupWindow.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\OODD.Ui.Hosts.Eto\EtoPropertyGridControl.cs"
+          Link="LayerB\EtoPropertyGridControl.cs" CopyToOutputDirectory="PreserveNewest" />
+    <!-- 工程文件也拷一份：分层断言要读"哪一层编在哪个目标框架上"这条事实。 -->
+    <None Include="..\..\src\OODD.Ui.Hosts.Eto\OODD.Ui.Hosts.Eto.csproj"
+          Link="LayerB\OODD.Ui.Hosts.Eto.csproj" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

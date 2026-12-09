@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      WPF 宿主适配的**纯逻辑层**（A 层）。单独一个程序集，不是为了好看，
+      是为了让"这一层不认识 WPF"这条纪律**在运行时可验**：
+
+        · 本工程只编 netstandard2.0 —— 编译器替我们把住 API 面：
+          record / init / 范围运算符 / Span / HashCode / Math.Clamp /
+          string.Contains(char) / Dictionary.TryAdd / Enumerable.ToHashSet /
+          StringBuilder.AppendJoin / System.Text.Json / IAsyncEnumerable
+          在这一档上直接编译不过，不靠自觉。
+        · 本工程不引任何 WPF 程序集 —— 它的 AssemblyRef 里不会出现
+          PresentationFramework / WindowsBase / System.Drawing.Common，
+          tests/OODD.Ui.Hosts.Wpf.Tests 里有断言当场读这个事实。
+        · 本工程不出现任何框架类型 —— "文件里没有 System.Windows"
+          是**源码级**的事实，反射看不见，所以测试里另有一条源码扫描。
+
+      与 B 层（WpfPropertyGridControl，WPF 框架壳）的关系是单向的：
+      B 依赖 A，A 不知道 B 的存在。
+    -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>OODD.Ui.Hosts.Wpf</RootNamespace>
+    <AssemblyName>OODD.Ui.Hosts.Wpf.Core</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      内核与网格本体：宿主腿只依赖这两个，不依赖任何框架。
+      OODD.PropertyModel 是间接依赖（属性模型会话），显式列出以免哪天
+      有人把会话换成别的实现时才发现少了一条引用。
+    -->
+    <ProjectReference Include="..\..\OODD.Ui\OODD.Ui.csproj" />
+    <ProjectReference Include="..\..\OODD.PropertyGrid\OODD.PropertyGrid.csproj" />
+    <ProjectReference Include="..\..\OODD.PropertyModel\OODD.PropertyModel.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- SkiaSharp 由 OODD.Ui 传递过来；这里显式引一次，版本走中央管理。 -->
+    <PackageReference Include="SkiaSharp" />
+  </ItemGroup>
+
+</Project>

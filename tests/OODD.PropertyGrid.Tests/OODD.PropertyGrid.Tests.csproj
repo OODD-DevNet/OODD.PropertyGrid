@@ -1,0 +1,124 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>OODD.PropertyGrid.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <!-- 测试跑在 net8.0 上：像素断言需要真离屏渲染，net4xx 的 CI 成本高且无额外覆盖。 -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\OODD.PropertyGrid\OODD.PropertyGrid.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      五条同步/异步腿的壳层源码各拷一份到输出目录：Ctrl+C/V/X 的按键分支是
+      **源码级**的事实（反射看不见私有 OnKeyDown），与 Eto / MAUI 两腿既有的
+      LayerBoundary / ShellSource 判据同一口径。拷的是源码本身，不是编译产物。
+    -->
+    <None Include="..\..\src\OODD.Ui.Hosts.WinForms\WinFormsPropertyGridControl.cs"
+          Link="Shell\WinForms\WinFormsPropertyGridControl.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\OODD.Ui.Hosts.Wpf\WpfPropertyGridControl.cs"
+          Link="Shell\Wpf\WpfPropertyGridControl.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\OODD.Ui.Hosts.Avalonia\AvaloniaPropertyGridControl.cs"
+          Link="Shell\Avalonia\AvaloniaPropertyGridControl.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\OODD.Ui.Hosts.WinUi\WinUiPropertyGridControl.cs"
+          Link="Shell\WinUi\WinUiPropertyGridControl.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\OODD.Ui.Hosts.Uno\UnoPropertyGridControl.cs"
+          Link="Shell\Uno\UnoPropertyGridControl.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+    <!-- 0.32 批：系统深浅色接线判据要读七腿桥的源码（桥实现 IHostThemeProvider + 订阅平台事件）。 -->
+    <None Include="..\..\src\OODD.Ui.Hosts.WinForms\WinFormsSystemThemeBridge.cs"
+          Link="Shell\WinForms\WinFormsSystemThemeBridge.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\OODD.Ui.Hosts.Wpf\WpfSystemThemeBridge.cs"
+          Link="Shell\Wpf\WpfSystemThemeBridge.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\OODD.Ui.Hosts.Avalonia\AvaloniaSystemThemeBridge.cs"
+          Link="Shell\Avalonia\AvaloniaSystemThemeBridge.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\OODD.Ui.Hosts.Eto\EtoSystemThemeBridge.cs"
+          Link="Shell\Eto\EtoSystemThemeBridge.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\OODD.Ui.Hosts.Maui\MauiSystemThemeBridge.cs"
+          Link="Shell\Maui\MauiSystemThemeBridge.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\OODD.Ui.Hosts.WinUi\WinUiSystemThemeBridge.cs"
+          Link="Shell\WinUi\WinUiSystemThemeBridge.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\OODD.Ui.Hosts.Uno\UnoSystemThemeBridge.cs"
+          Link="Shell\Uno\UnoSystemThemeBridge.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+    <!-- 第二十三批：弹层生命周期接线判据要读 Eto / MAUI 两条腿与内核宿主基类的源码。 -->
+    <None Include="..\..\src\OODD.Ui.Hosts.Eto\EtoPropertyGridControl.cs"
+          Link="Shell\Eto\EtoPropertyGridControl.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\OODD.Ui.Hosts.Maui\MauiPropertyGridControl.cs"
+          Link="Shell\Maui\MauiPropertyGridControl.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\OODD.Ui\Hosting\UiHostBase.cs"
+          Link="Shell\Core\UiHostBase.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+    <!-- 第三十六批：窗口化弹层行高档在 surface 里，接线判据要读它。 -->
+    <None Include="..\..\src\OODD.Ui.Hosts.Avalonia\AvaloniaPopupSurface.cs"
+          Link="Shell\Avalonia\AvaloniaPopupSurface.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+    <!-- 第三十五批：重量层键盘高亮接线判据要读 WinUI 的 A 层弹层逻辑。 -->
+    <None Include="..\..\src\OODD.Ui.Hosts.WinUi\OODD.Ui.Hosts.WinUi.Core\WinUiPopupLayerLogic.cs"
+          Link="Shell\WinUi\WinUiPopupLayerLogic.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+    <!-- 第二十四批：搜索索引优化是"关机制必 FAIL"的源码级接线判据，读产品源码本身。 -->
+    <None Include="..\..\src\OODD.PropertyModel\Tree\PropertySearchIndex.cs"
+          Link="Shell\Core\PropertySearchIndex.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+    <!-- 0.31 批：「投影作废不连带索引失效」判据读 RowFlattener 自己的源码。 -->
+    <None Include="..\..\src\OODD.PropertyModel\Tree\RowFlattener.cs"
+          Link="Shell\Core\RowFlattener.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+    <!-- 第二十五批：七条样例腿是否启用现代主题，读样例源码本身而不是运行时状态。 -->
+    <None Include="..\..\samples\OODD.Sample.Wpf\SampleWindow.cs"
+          Link="Shell\Samples\Wpf-SampleWindow.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\samples\OODD.Sample.Avalonia\SampleWindow.cs"
+          Link="Shell\Samples\Avalonia-SampleWindow.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\samples\OODD.Sample.WinForms\SampleForm.cs"
+          Link="Shell\Samples\WinForms-SampleForm.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\samples\OODD.Sample.Eto\Program.cs"
+          Link="Shell\Samples\Eto-Program.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\samples\OODD.Sample.Maui\SamplePage.cs"
+          Link="Shell\Samples\Maui-SamplePage.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\samples\OODD.Sample.WinUi\MainWindow.cs"
+          Link="Shell\Samples\WinUi-MainWindow.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\samples\OODD.Sample.Uno\App.cs"
+          Link="Shell\Samples\Uno-App.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+    <!-- 第二十六批：设计令牌是否真的接进绘制层，读产品源码本身（关机制必 FAIL）。 -->
+    <None Include="..\..\src\OODD.PropertyGrid\PropertyGridWidget.cs"
+          Link="Shell\Core\PropertyGridWidget.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\OODD.Ui\Editors\UiValueEditor.cs"
+          Link="Shell\Core\UiValueEditor.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\OODD.Ui\Theme\UiDesignTokens.cs"
+          Link="Shell\Core\UiDesignTokens.cs"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,65 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Uno 宿主适配库 —— 框架壳层（B 层）。
+
+    分层（这条腿的结构约束，与 MAUI 腿同一套做法）：
+      · A 层（纯逻辑）：./OODD.Ui.Hosts.Uno.Core/OODD.Ui.Hosts.Uno.Core.csproj，TFM netstandard2.0，
+        不引任何 Uno/WinUI/WPF 包，因此编译器会真的拦住"纯逻辑层里出现框架类型"这件事。
+      · B 层（本工程）：Uno 控件 + 独立 Popup 层 + 输入法代理，把 A 层的东西翻译成
+        Uno 的事件、Popup 与 WPF 剪贴板。本工程只做翻译，不写业务逻辑。
+
+    为什么 TFM 锁 net9.0-windows：
+      · SkiaSharp.Views.Uno.WinUI 3.119.4 的资产下限就是 net9.0（更早的 TFM 会 NU1202）；
+      · Skia.Wpf 头要用 WPF 的**同步**剪贴板（System.Windows.Clipboard），
+        所以必须带 -windows + UseWPF。
+
+    为什么引 Uno.WinUI.Runtime.Skia.Wpf（而不是只引 Uno.WinUI.Runtime.Skia）：
+      它把 UnoRuntimeIdentifier 设成 Skia，Uno 的 ReplaceUnoRuntime 目标据此把
+      lib/net9.0 下的 SkiaSharp.Views.Windows.dll（桩，构造即抛 NotImplementedException）
+      换成 uno-runtime/net9.0/skia 下的真实现。没有这一步，表面控件根本不可用。
+
+    为什么引 Uno.WinUI.Runtime.Skia：
+      Skia 头的宿主实现（SkiaHostBuilder 等）在它里面，样例应用要用。
+
+    包版本一律走仓库根的 Directory.Packages.props 集中管理，这里不写 Version=。
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>OODD.Ui.Hosts.Uno</RootNamespace>
+    <AssemblyName>OODD.Ui.Hosts.Uno</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <!--
+      本工程不写 XAML：控件、窗口与应用全部用代码构造，避开 XAML 编译器
+      （与探针 tools/probes/OODD.Probe.Uno 同一条纪律）。
+    -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      A 层（纯逻辑层）在子目录里，它自己是一个独立工程。
+      本工程默认的 **/*.cs glob 会把它的源码也捡进来（同一个类型两份定义 → CS0101），
+      所以这里显式把那个子目录摘掉。
+    -->
+    <Compile Remove="OODD.Ui.Hosts.Uno.Core/**/*.cs" />
+    <None Remove="OODD.Ui.Hosts.Uno.Core/**" />
+    <EmbeddedResource Remove="OODD.Ui.Hosts.Uno.Core/**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="OODD.Ui.Hosts.Uno.Core/OODD.Ui.Hosts.Uno.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 版本一律走仓库根的 Directory.Packages.props 中央管理，这里不写 Version=。 -->
+    <PackageReference Include="Uno.WinUI" />
+    <PackageReference Include="Uno.WinUI.Runtime.Skia" />
+    <PackageReference Include="Uno.WinUI.Runtime.Skia.Wpf" />
+    <!-- 表面控件 SKXamlCanvas（3.119.4 里的类名，旧称 SKCanvasControl）。 -->
+    <PackageReference Include="SkiaSharp.Views.Uno.WinUI" />
+  </ItemGroup>
+
+</Project>

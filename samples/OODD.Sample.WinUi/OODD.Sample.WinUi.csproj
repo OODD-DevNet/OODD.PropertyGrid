@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    WinUI 3 宿主样例。
+    形态与 tools/probes/OODD.Probe.WinUi 一致（非打包、独立自足、无 XAML 标记），
+    只是把探针里手搓的 MainWindow 换成真正的宿主控件 OODD.Ui.Hosts.WinUi.WinUiPropertyGridControl。
+
+    TFM 锁 net9.0-windows10.0.19041.0：SkiaSharp.Views.WinUI 3.119.4 只提供该线及以上的托管资产。
+    Platform 锁 x64：WindowsAppSDK 自足包要具体位数（SelfContained.targets 只认 x86/x64/arm64）。
+    verify.sh 按目录发现本工程（samples/OODD.Sample.*）并以 -p:Platform=x64 构建；
+    本工程**只编译不运行**（仓库规矩：不许运行会弹窗的程序），真机验证由维护者完成。
+
+    包版本一律走仓库根的 Directory.Packages.props 集中管理，这里不写 Version=。
+  -->
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows10.0.19041.0</TargetFramework>
+    <Platforms>AnyCPU;x64</Platforms>
+    <Platform>x64</Platform>
+    <UseWinUI>true</UseWinUI>
+
+    <!-- 非打包、独立自足：一条 dotnet run 能起窗口，无需机器另装 Windows App Runtime -->
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+
+    <!-- 不使用 XAML 标记：整棵可视树在 C# 里搭，避开 XAML 编译器，入口为手写 Main -->
+    <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
+    <StartupObject>OODD.Sample.WinUi.Program</StartupObject>
+
+    <IsPackable>false</IsPackable>
+
+    <!-- 跳过 WindowsAppSDK 的 core MRT 工具链（见 WinUI 宿主与探针同款注释）。 -->
+    <EnableCoreMrtTooling>false</EnableCoreMrtTooling>
+
+    <!-- WindowsAppSDK / CsWinRT 在 net9 上自带的两条框架不可控警告（NU1903 / CA1416），不屏蔽自己能修的。 -->
+    <NoWarn>$(NoWarn);NU1903;CA1416</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" />
+    <PackageReference Include="SkiaSharp.Views.WinUI" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 真正的 WinUI 宿主库（B 层）。A 层（.Core）由它传递引用。 -->
+    <ProjectReference Include="..\..\src\OODD.Ui.Hosts.WinUi\OODD.Ui.Hosts.WinUi.csproj" />
+    <!-- 七个宿主样例共用的模型（DeviceModel / ComplexLabyrinth）。 -->
+    <ProjectReference Include="..\..\src\OODD.PropertyGrid.Samples\OODD.PropertyGrid.Samples.csproj" />
+  </ItemGroup>
+
+</Project>

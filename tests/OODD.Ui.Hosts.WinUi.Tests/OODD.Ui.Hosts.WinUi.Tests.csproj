@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    WinUI 宿主腿的无头测试工程。
+
+    只引用**纯逻辑层**（OODD.Ui.Hosts.WinUi.Core，netstandard2.0）与样例模型，
+    因此本进程**不**加载任何 WinUI 运行时、不起窗口、不进消息循环——
+    这与 tests/OODD.Ui.Hosts.Uno.Tests 同一条纪律。
+
+    verify.sh 按目录发现本工程（tests/OODD.Ui.Hosts.*.Tests）并以 -p:Platform=x64 构建；
+    x64 对纯托管工程无害，且和同目录的 WinUI 宿主/样例保持一致的位宽。
+
+    包版本一律走仓库根的 Directory.Packages.props 集中管理，这里不写 Version=。
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <RootNamespace>OODD.Ui.Hosts.WinUi.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+    <PackageReference Include="SkiaSharp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 纯逻辑层（A 层）：不引任何 WinUI/WPF 程序集，可被无头测。 -->
+    <ProjectReference Include="..\..\src\OODD.Ui.Hosts.WinUi\OODD.Ui.Hosts.WinUi.Core\OODD.Ui.Hosts.WinUi.Core.csproj" />
+    <!-- 七个宿主样例共用的模型（DeviceModel / ComplexLabyrinth）。 -->
+    <ProjectReference Include="..\..\src\OODD.PropertyGrid.Samples\OODD.PropertyGrid.Samples.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,71 @@
+<Project>
+
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <!--
+      开启传递锁定：SkiaSharp.HarfBuzz 会把 HarfBuzzSharp 抬到 8.3.1.5，
+      而 build/OODD.NativeAssets.targets 要按版本号拼 NuGet 缓存路径。
+      不锁的话传递解析出的版本与 HarfBuzzSharpVersion 属性可能不一致，
+      net461 的原生资产补偿会静默找不到文件（实测踩过）。
+    -->
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+
+  <ItemGroup Label="Graphics">
+    <PackageVersion Include="SkiaSharp" Version="$(SkiaSharpVersion)" />
+    <PackageVersion Include="SkiaSharp.HarfBuzz" Version="$(SkiaSharpVersion)" />
+    <PackageVersion Include="HarfBuzzSharp" Version="$(HarfBuzzSharpVersion)" />
+    <PackageVersion Include="HarfBuzzSharp.NativeAssets.Win32" Version="$(HarfBuzzSharpVersion)" />
+    <PackageVersion Include="HarfBuzzSharp.NativeAssets.Linux" Version="$(HarfBuzzSharpVersion)" />
+    <PackageVersion Include="HarfBuzzSharp.NativeAssets.macOS" Version="$(HarfBuzzSharpVersion)" />
+    <PackageVersion Include="SkiaSharp.NativeAssets.Win32" Version="$(SkiaSharpVersion)" />
+    <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="$(SkiaSharpVersion)" />
+    <PackageVersion Include="SkiaSharp.NativeAssets.macOS" Version="$(SkiaSharpVersion)" />
+    <PackageVersion Include="SkiaSharp.Views.Desktop.Common" Version="$(SkiaSharpVersion)" />
+    <PackageVersion Include="SkiaSharp.Views.WPF" Version="$(SkiaSharpVersion)" />
+    <PackageVersion Include="SkiaSharp.Views.WinUI" Version="$(SkiaSharpVersion)" />
+    <PackageVersion Include="SkiaSharp.Views.Uno.WinUI" Version="$(SkiaSharpVersion)" />
+    <PackageVersion Include="SkiaSharp.Views.Maui.Controls" Version="$(SkiaSharpVersion)" />
+  </ItemGroup>
+
+  <ItemGroup Label="Hosts">
+    <PackageVersion Include="Avalonia" Version="11.3.18" />
+    <PackageVersion Include="Avalonia.Desktop" Version="11.3.18" />
+    <PackageVersion Include="Avalonia.Skia" Version="11.3.18" />
+    <PackageVersion Include="Avalonia.Headless" Version="11.3.18" />
+    <PackageVersion Include="Eto.Forms" Version="2.10.0" />
+    <PackageVersion Include="Eto.Platform.Windows" Version="2.10.0" />
+    <PackageVersion Include="Microsoft.WindowsAppSDK" Version="1.7.260224002" />
+    <PackageVersion Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.1" />
+    <PackageVersion Include="Uno.UI" Version="5.4.22" />
+    <PackageVersion Include="Uno.Sdk" Version="5.6.54" />
+    <!--
+      Uno 桌面腿（tools/probes/OODD.Probe.Uno）用的是 WinUI 口径的包，与上面的 Uno.UI 不是一回事：
+      Uno.UI 是 UWP/Windows.UI.Xaml  flavor，Uno 5.x 的桌面 Skia 头挂在 Uno.WinUI（Microsoft.UI.Xaml flavor）上，
+      且 SkiaSharp.Views.Uno.WinUI 3.119.4 的 nuspec 死锁 Uno.WinUI >= 5.2.175。
+      5.6.99 是本机 NuGet 缓存里现成的最高 Uno.WinUI 版本（Uno.WinUI.Runtime.Skia[.Wpf] 与它同版）。
+    -->
+    <PackageVersion Include="Uno.WinUI" Version="5.6.99" />
+    <PackageVersion Include="Uno.WinUI.Runtime.Skia" Version="5.6.99" />
+    <PackageVersion Include="Uno.WinUI.Runtime.Skia.Wpf" Version="5.6.99" />
+    <PackageVersion Include="Microsoft.Maui.Controls" Version="8.0.82" />
+  </ItemGroup>
+
+  <ItemGroup Label="Tooling">
+    <PackageVersion Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageVersion Include="xunit" Version="2.9.0" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <ItemGroup Label="Model">
+    <!--
+      DataAnnotations 只在 net8.0 的共享框架里自带；net461/net462 用框架自带的
+      System.ComponentModel.DataAnnotations（不引包，免去 .NET Framework 消费方的绑定重定向），
+      netstandard2.0 才引这个包（MIT）。两者程序集身份不同是有意的：
+      .NET Framework 消费方拿到的是 GAC 里的 4.0.0.0，不需要 redirect。
+    -->
+    <PackageVersion Include="System.ComponentModel.Annotations" Version="5.0.0" />
+  </ItemGroup>
+
+</Project>

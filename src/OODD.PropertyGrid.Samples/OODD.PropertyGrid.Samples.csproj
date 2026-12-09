@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>$(PortableTFMs)</TargetFrameworks>
+    <RootNamespace>OODD.PropertyGrid.Samples</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <!--
+      七个宿主样例共用的模型代码。
+      放在库里而不是各宿主各写一份，是为了让"七宿主样例同源同一份模型代码"这条判据
+      可以被机器核对：七个样例引用的是同一个程序集，不是七段抄来的相似代码。
+    -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OODD.PropertyModel\OODD.PropertyModel.csproj" />
+    <ProjectReference Include="..\OODD.Ui\OODD.Ui.csproj" />
+  </ItemGroup>
+
+  <!--
+    DataAnnotations 的可用性按目标框架分开处理（与 OODD.PropertyModel 同一口径，实测结论）：
+      net8.0        共享框架自带，直接用。
+      net461/net462 引用框架自带的 System.ComponentModel.DataAnnotations 程序集——
+                    不用 NuGet 包，是为了不让 .NET Framework 消费方背上绑定重定向。
+      netstandard2.0 框架里没有，引 System.ComponentModel.Annotations（MIT）。
+
+    为什么样例要引它：样例模型上的 [RangeAttribute(...)] 在四个目标框架上落在
+    不同的命名空间里（net8.0 是 System.ComponentModel.DataAnnotations，
+    net4x/netstandard2.0 是 System.ComponentModel），
+    而描述符那边解析出来的必须是同一个类型，否则区间读不到。
+    两边导入同一组命名空间，编译器才会把它们解析到同一个类型上。
+  -->
+  <ItemGroup Condition=" '$(TargetFramework)' == 'netstandard2.0' ">
+    <PackageReference Include="System.ComponentModel.Annotations" />
+  </ItemGroup>
+
+  <ItemGroup Condition=" $(TargetFramework.StartsWith('net4')) ">
+    <Reference Include="System.ComponentModel.DataAnnotations" />
+  </ItemGroup>
+
+</Project>

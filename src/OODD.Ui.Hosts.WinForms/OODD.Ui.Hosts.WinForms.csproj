@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>OODD.Ui.Hosts.WinForms</RootNamespace>
+    <AssemblyName>OODD.Ui.Hosts.WinForms</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <!-- Core 目录是另一个工程（netstandard2.0 纯逻辑层），不许被本工程的默认 glob 捡进来。 -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);Core\**</DefaultItemExcludes>
+    <!--
+      框架壳层：WinForms 接线。薄薄一层——表面、焦点、事件翻译、弹层窗、输入法桥。
+
+      与纯逻辑层（../Core，netstandard2.0）的分界线是**编译期**的：
+      这一层能引用 System.Windows.Forms，Core 那层不能。
+      无头测试里还会再核一遍（LayerBoundaryTests）。
+
+      两条硬约束在这一层落地：
+        1. **不用 SkiaSharp.Views.WindowsForms**（中央清单里没有，缓存里只有 4.152.1，
+           而本仓库把 SkiaSharp 钉在 3.119.4）。走"自建 SKSurface → GDI 贴图"这条零拷贝路径。
+        2. **不用 System.Drawing.Common 的绘图 API**（Bitmap/Graphics/Pen/Font）。
+           贴图走 gdi32 的 SetDIBitsToDevice（P/Invoke），贴图正确性有专门的无头测试兜底
+           （tests/OODD.Ui.Hosts.WinForms.Tests/GdiBlitTests.cs）。
+           因此本工程里除了 WinForms 自身 unavoidable 的 PaintEventArgs 之外，
+           不出现 System.Drawing.Common 的任何类型。
+    -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Core 目录是另一个工程（netstandard2.0 纯逻辑层），不许被本工程的默认 glob 捡进来。 -->
+    <Compile Remove="Core\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OODD.Ui\OODD.Ui.csproj" />
+    <ProjectReference Include="..\OODD.PropertyGrid\OODD.PropertyGrid.csproj" />
+    <ProjectReference Include="Core\OODD.Ui.Hosts.WinForms.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- SkiaSharp 由 OODD.Ui 传递过来；这里显式引一次，版本走中央管理（3.119.4）。 -->
+    <PackageReference Include="SkiaSharp" />
+  </ItemGroup>
+
+</Project>
